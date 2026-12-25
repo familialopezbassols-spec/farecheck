@@ -1,0 +1,12 @@
+{
+  "appId": "com.farecheck.app",
+  "appName": "Farecheck",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#ffffff"
+  },
+  "android": {
+    "backgroundColor": "#ffffff"
+  }
+}

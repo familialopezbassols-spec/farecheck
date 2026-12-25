@@ -1,0 +1,28 @@
+/*
+ * App settings. This is the only file you need to touch to switch services on.
+ */
+window.FARECHECK_CONFIG = {
+  // Google Maps Platform API key. Leave empty to use the free OpenStreetMap services.
+  // With a key, the app uses Google for the map, address search (Places) and routes
+  // with live traffic. Enable these APIs on the key's Google Cloud project:
+  //   Maps JavaScript API, Places API (New), Geocoding API, Routes API
+  // and restrict the key to your website's address (HTTP referrers). See README.
+  googleMapsKey: '',
+
+  // Optional Google "Map ID" (Cloud Console > Map management) for custom map styling.
+  // Google's DEMO_MAP_ID is used when empty, which is fine for testing.
+  googleMapId: '',
+
+  // Optional: your Uber client ID, added to every "Open Uber" link as client_id so Uber can
+  // attribute trips to you. Check Uber's affiliate instructions for the exact tracking they need.
+  uberClientId: '',
+
+  // Optional: where "What did it cost?" price reports are sent and corrections are read from:
+  // your server's /api address, e.g. '/api' (same server) or 'https://api.yoursite.com/api'.
+  // Empty: reports stay on the phone and only correct that phone's own estimates.
+  reportsApi: '',
+
+  // Optional: your server endpoint for live quotes from partner APIs. See README and server/.
+  // Example: '/api/quotes'
+  quotesApi: ''
+};

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Farecheck</string>
+    <string name="title_activity_main">Farecheck</string>
+    <string name="package_name">com.farecheck.app</string>
+    <string name="custom_url_scheme">com.farecheck.app</string>
+</resources>

@@ -1,0 +1,15 @@
+{
+  "name": "Farecheck – compare ride prices",
+  "short_name": "Farecheck",
+  "description": "Compare Uber, Bolt, Cabify, FREENOW and taxi prices for the same trip.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b5d63",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
