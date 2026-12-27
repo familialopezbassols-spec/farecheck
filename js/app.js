@@ -41,14 +41,14 @@
   // ---- Map source: Google Maps when a key is set (and not switched off), else OpenStreetMap ----
   let pref = 'google';
   try { pref = localStorage.getItem('farecheck.mapsource') || 'google'; } catch { }
-  let B = MAPS.osm;
-  if (CONFIG.googleMapsKey && pref === 'google') {
+  let B = CONFIG.demo && MAPS.demo ? MAPS.demo : MAPS.osm;
+  if (!CONFIG.demo && CONFIG.googleMapsKey && pref === 'google') {
     window.gm_authFailure = () => toast('Google rejected the Maps API key. Check the key and its enabled APIs (see README).');
     try { await MAPS.google.load(CONFIG.googleMapsKey, { mapId: CONFIG.googleMapId }); B = MAPS.google; }
     catch { toast('Google Maps could not load, so the app is using OpenStreetMap.'); }
   }
   const srcSel = $('mapsrc');
-  if (CONFIG.googleMapsKey) {
+  if (CONFIG.googleMapsKey && !CONFIG.demo) {
     srcSel.closest('.field').hidden = false;
     srcSel.value = B === MAPS.google ? 'google' : 'osm';
     srcSel.addEventListener('change', () => { try { localStorage.setItem('farecheck.mapsource', srcSel.value); } catch { } location.reload(); });
@@ -486,7 +486,7 @@
 
   // ---- Installable app: cache the app shell so it opens instantly and offline ----
   if (!NATIVE && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js').catch(() => { });
+    try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch { /* not allowed here */ }
   }
 
   starState('pickup'); starState('dropoff');

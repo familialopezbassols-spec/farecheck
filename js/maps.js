@@ -35,14 +35,20 @@ window.MAPS = {};
     name: 'OpenStreetMap',
     supportsTransit: false, // no free public-transport router; the app estimates it
 
-    async createMap(el, center, zoom) {
+    async createMap(el, center, zoom, { tiles = true } = {}) {
       const map = L.map(el, { zoomControl: true }).setView(center, zoom);
-      L.tileLayer(TILES, { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+      if (tiles) L.tileLayer(TILES, { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
       const icon = role => L.divIcon({ className: 'pin ' + role, html: '<span></span>', iconSize: [28, 28], iconAnchor: [14, 14] });
       const markers = {};
       let line = null;
+      // Leaflet drops a move requested while a zoom is animating, so hold the newest one until it ends.
+      // Our own moves aren't animated, so two in quick succession can't overwrite each other.
+      let nextMove = null;
+      map.on('zoomend', () => { const m = nextMove; nextMove = null; if (m) m(); });
+      const move = fn => { if (map._animatingZoom) nextMove = fn; else fn(); };
       return {
-        setView: (c, z) => map.setView(c, z),
+        leaflet: map,
+        setView: (c, z) => move(() => map.setView(c, z, { animate: false })),
         onClick: fn => map.on('click', e => fn(e.latlng.lat, e.latlng.lng)),
         setMarker(role, pt, onDrag) {
           if (markers[role]) return markers[role].setLatLng([pt.lat, pt.lng]);
@@ -54,7 +60,8 @@ window.MAPS = {};
         drawRoute(coords, dashed, color = '#0b5d63') {
           this.clearRoute();
           line = L.polyline(coords, { color, weight: 5, opacity: .85, dashArray: dashed ? '6 8' : null }).addTo(map);
-          map.fitBounds(line.getBounds(), { padding: [48, 48] });
+          const bounds = line.getBounds();
+          move(() => map.fitBounds(bounds, { padding: [48, 48], animate: false }));
         },
         clearRoute() { if (line) { map.removeLayer(line); line = null; } },
         center() { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; }
