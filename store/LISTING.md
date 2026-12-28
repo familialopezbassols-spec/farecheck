@@ -24,10 +24,10 @@ Compare ride and taxi prices
 Compare taxi, ride app, metro, bike and walking prices for any trip.
 
 **Promotional text (App Store)** [170]
-Now in Madrid, Barcelona and Lisbon: see ride, taxi, metro, scooter, bike and walking options for your trip side by side, with the price of each.
+Across Europe and the United States: see ride, taxi, transit, scooter, bike and walking options for your trip side by side, with the price of each.
 
 **Keywords (App Store)** [100]
-taxi,ride,fare,compare,price,cab,metro,transport,madrid,barcelona,lisbon,airport,bike,scooter,trip
+taxi,ride,fare,compare,price,cab,metro,transport,airport,europe,usa,bike,scooter,trip,travel,transit
 
 **Description** [4000]
 
@@ -36,10 +36,10 @@ Where are you going, and what's the cheapest way to get there?
 Farecheck shows every way to make your trip, with the price of each: taxi, ride apps, metro or bus, shared scooter, your own bike, or on foot. Put in where you are and where you're going, and compare them all on one screen.
 
 COMPARE RIDE PRICES
-• See estimated prices from Uber, Bolt, Cabify and FREENOW taxis side by side, cheapest first.
+• See estimated prices from Uber, Bolt, Lyft, Cabify, FREENOW and local taxis side by side, cheapest first. Farecheck shows the apps that run in the country you're in.
 • Prices are shown as a range, because ride apps change their prices with demand. Tell Farecheck when it's busy and the estimates adjust.
-• Taxi fares use the official city tariffs, including night and weekend rates.
-• Airport flat fares are built in. In Madrid, a taxi between the airport and the city centre is a fixed €33.
+• In many big cities, taxi fares use the published city tariff. Everywhere else you see an estimate, clearly marked.
+• Airport flat fares are built in for cities such as Madrid, Paris, Rome and New York.
 
 EVERY WAY TO GET THERE
 • Metro or bus: journey time and single-ticket price.
@@ -53,19 +53,19 @@ EXACT PICKUP AND DROP-OFF
 • Save places you go often. Recent places show up automatically.
 
 BOOK IN ONE TAP
-• Tap a company to open its app and see the exact price before you book. Uber opens with your trip already filled in. For the others, your destination is copied so you can paste it.
+• Tap a company to open its app and see the exact price before you book. Uber and Lyft open with your trip already filled in. For the others, your destination is copied so you can paste it.
 
 PRIVATE BY DESIGN
 • No account and no sign-up.
 • Saved places stay on your phone.
 • Your location is used only to set your pickup point.
 
-Farecheck isn't affiliated with Uber, Bolt, Cabify, FREENOW or any transport operator. Prices are estimates. The final price is the one shown in each company's app.
+Farecheck isn't affiliated with Uber, Bolt, Lyft, Cabify, FREENOW or any transport operator. Prices are estimates. The final price is the one shown in each company's app.
 
-Available in Madrid, Barcelona and Lisbon, with more cities coming.
+Works across Europe (except Russia, Belarus and Turkey) and in the United States.
 
 **What's new (first version)**
-First release: compare ride, taxi, public transport, bike and walking prices in Madrid, Barcelona and Lisbon.
+First release: compare ride, taxi, public transport, bike and walking prices across Europe and the United States.
 
 ---
 
@@ -81,10 +81,10 @@ Compara precios de taxi y VTC
 Compara precios de taxi, VTC, metro, bici y a pie para cualquier trayecto.
 
 **Texto promocional (App Store)** [170]
-Ya en Madrid, Barcelona y Lisboa: compara taxi, VTC, metro, patinete, bici o a pie para tu trayecto, con el precio de cada opción.
+En toda Europa y Estados Unidos: compara taxi, VTC, metro, patinete, bici o a pie para tu trayecto, con el precio de cada opción.
 
 **Palabras clave (App Store)** [100]
-taxi,vtc,tarifa,comparar,precio,metro,transporte,madrid,barcelona,lisboa,aeropuerto,bici,patinete
+taxi,vtc,tarifa,comparar,precio,metro,transporte,aeropuerto,europa,viaje,bici,patinete
 
 **Descripción** [4000]
 
@@ -93,10 +93,10 @@ taxi,vtc,tarifa,comparar,precio,metro,transporte,madrid,barcelona,lisboa,aeropue
 Farecheck te muestra todas las formas de hacer tu trayecto, con el precio de cada una: taxi, apps de VTC, metro o autobús, patinete compartido, tu bici o a pie. Indica dónde estás y a dónde vas, y compáralo todo en una pantalla.
 
 COMPARA PRECIOS DE TAXI Y VTC
-• Precios estimados de Uber, Bolt, Cabify y taxis FREENOW, del más barato al más caro.
+• Precios estimados de Uber, Bolt, Lyft, Cabify, FREENOW y taxis locales, del más barato al más caro. Farecheck muestra las apps que funcionan en el país donde estás.
 • Los precios se muestran como un rango, porque las apps de VTC cambian sus precios según la demanda. Indica si hay mucha demanda y la estimación se ajusta.
-• Las tarifas de taxi usan las tarifas oficiales de cada ciudad, incluidas las de noche y fin de semana.
-• Tarifas fijas al aeropuerto incluidas. En Madrid, el taxi entre el aeropuerto y el interior de la M-30 cuesta 33 € fijos.
+• En muchas grandes ciudades, el taxi usa la tarifa publicada de la ciudad. En el resto ves una estimación, claramente marcada.
+• Tarifas fijas al aeropuerto incluidas en ciudades como Madrid, París, Roma y Nueva York.
 
 TODAS LAS FORMAS DE LLEGAR
 • Metro o autobús: tiempo de viaje y precio del billete sencillo.
@@ -110,19 +110,19 @@ ORIGEN Y DESTINO EXACTOS
 • Guarda los lugares a los que vas a menudo. Los recientes aparecen solos.
 
 RESERVA CON UN TOQUE
-• Toca una empresa para abrir su app y ver el precio exacto antes de reservar. Uber se abre con tu trayecto ya rellenado. En las demás, tu destino se copia para que lo pegues.
+• Toca una empresa para abrir su app y ver el precio exacto antes de reservar. Uber y Lyft se abren con tu trayecto ya rellenado. En las demás, tu destino se copia para que lo pegues.
 
 PRIVADA POR DISEÑO
 • Sin cuenta y sin registro.
 • Tus lugares guardados se quedan en tu móvil.
 • Tu ubicación solo se usa para fijar el punto de recogida.
 
-Farecheck no está afiliada a Uber, Bolt, Cabify, FREENOW ni a ningún operador de transporte. Los precios son estimaciones. El precio final es el que muestra la app de cada empresa.
+Farecheck no está afiliada a Uber, Bolt, Lyft, Cabify, FREENOW ni a ningún operador de transporte. Los precios son estimaciones. El precio final es el que muestra la app de cada empresa.
 
-Disponible en Madrid, Barcelona y Lisboa, con más ciudades en camino.
+Funciona en toda Europa (excepto Rusia, Bielorrusia y Turquía) y en Estados Unidos.
 
 **Novedades (primera versión)**
-Primera versión: compara precios de taxi, VTC, transporte público, bici y a pie en Madrid, Barcelona y Lisboa.
+Primera versión: compara precios de taxi, VTC, transporte público, bici y a pie en toda Europa y Estados Unidos.
 
 ---
 
@@ -148,4 +148,4 @@ Drafts are in `store/screenshots/`:
 - `store/graphics/play-feature-graphic-1024x500.png`: Google Play feature graphic (required).
 - `store/graphics/play-icon-512.png`: Google Play app icon.
 
-The drafts were made without internet access to map tiles, so the map area is plain grey. **Before you submit,** run `npm run build` then `node scripts/make-screenshots.js` on a computer with internet. That recreates them with the real street map. Also redo them once the real ride rates replace the "Sample rate" ones.
+The drafts were made without internet access to map tiles, so the map area is plain grey. **Before you submit,** run `npm run build` then `node scripts/make-screenshots.js` on a computer with internet. That recreates them with the real street map. Also redo them once real ride rates replace the ones tagged "Estimate".

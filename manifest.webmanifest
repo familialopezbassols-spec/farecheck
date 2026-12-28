@@ -1,7 +1,7 @@
 {
   "name": "Farecheck – compare ride prices",
   "short_name": "Farecheck",
-  "description": "Compare Uber, Bolt, Cabify, FREENOW and taxi prices for the same trip.",
+  "description": "Compare Uber, Bolt, Lyft, FREENOW, Cabify and taxi prices for the same trip, anywhere in Europe or the US.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

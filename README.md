@@ -1,6 +1,6 @@
 # Farecheck: compare ride prices
 
-A web app that compares ride prices for one trip across Uber, Bolt, Cabify, FREENOW and taxis, in Madrid, Barcelona and Lisbon. It also shows the time and cost of the same trip by public transport, shared scooter or e-bike, your own bike, and on foot.
+A web app that compares ride prices for one trip across Uber, Bolt, Lyft, Cabify, FREENOW and local taxis, anywhere in Europe (except Russia, Belarus and Turkey) and the United States. It also shows the time and cost of the same trip by public transport, shared scooter or e-bike, your own bike, and on foot.
 
 1. The rider sets an exact pickup and destination: search an address, tap the map, use their location, drag the pins, or pick a saved or recent place.
 2. The app gets the real driving route (distance and time) and estimates each company's fare, shown as a price range. A fixed fare is used where one applies (Madrid airport €33). A live price is used when a company's API is connected.
@@ -55,15 +55,19 @@ Needs Node.js 24+. Builds need Xcode (on a Mac) and Android Studio.
 
 ## Fares: what's real and what's a sample
 
-Each product in `js/providers.js` has `rates: 'official'` or `rates: 'sample'`. The app shows a **"Sample rate"** tag on sample ones.
+Each product in `js/providers.js` has `rates: 'official'` or `rates: 'sample'`. The app shows a **"Estimate"** tag on sample ones.
 
-| City | Real (official 2026 tariffs) | Still sample |
-|---|---|---|
-| Madrid | Taxi meter: day €2.55 + €1.40/km (weekdays 7:00–21:00); night and weekend €3.20 + €1.60/km. Airport ↔ inside the M-30: €33 flat | UberX, Uber Comfort, Bolt, Bolt Comfort, Cabify |
-| Barcelona | Taxi meter: €2.80 start, €1.35/km (weekdays 8:00–20:00); €1.66/km at night and weekends | Uber Taxi booking fee, Cabify |
-| Lisbon | none yet | everything |
+The app picks the prices from the pickup: a listed city if one is close, otherwise the country. Each entry's `source` text says where its taxi rates come from and what's left out, and the app shows it under the results.
 
-Taxi figures come from news coverage of the Madrid City Council and Barcelona AMB/IMET 2026 tariffs. Check them against the official pages before launch. Not handled yet: public holidays (they use the night tariff), the Madrid airport minimum fare (€22 for the first 9 km, street pickups only), Barcelona airport and port supplements, and the planned 2027 Madrid rise (airport fare to €34).
+| Taxi rates | Where |
+|---|---|
+| Published tariff | Madrid, Barcelona, Lisbon and all Portugal, Dublin and all Ireland, Amsterdam and all the Netherlands, Paris, London, Berlin, Munich, Hamburg, Frankfurt, Rome, Vienna, Brussels, Geneva, Warsaw, Prague, Budapest, New York, Los Angeles, Chicago, San Francisco, Boston, Washington DC, Miami |
+| Only the airport flat fare | Milan (Malpensa), Athens |
+| Estimate | everywhere else: one typical price level per country |
+
+**Read these as a starting point, not as checked against the official pages.** The figures were collected from web search summaries in December 2026, and some come from news or price portals (Munich, Hamburg and Frankfurt date from 2024 and 2025; Los Angeles from 2023; Chicago from travel guides). London is a formula fitted to TfL's table of typical fares. Flat-fare zones are approximate outlines. Public holidays and most airport, toll and luggage extras aren't handled.
+
+Outside Madrid, Barcelona and Lisbon, app prices are the local taxi price times a fixed share (`APP_LEVEL` in `js/regions.js`), because the companies don't publish rate cards. Which apps are shown in which country is also a best effort: FREENOW's nine countries and much of Bolt's list were confirmed, Uber's only in part. Outside the listed cities the public transport ticket is a typical price for the country.
 
 Uber, Bolt and Cabify don't publish fixed per-km rates. Their prices are set per trip, so the only exact source is their API (see "Live prices").
 
@@ -74,7 +78,7 @@ Each product looks like this:
   base: 1.20, perKm: 1.05, perMin: 0.20, booking: 0.90, minimum: 6.00, surge: true }
 ```
 
-Fare = `max(minimum, base + perKm × km + perMin × minutes) + booking`, then multiplied by the "Demand right now" range. `surge: false` means a metered taxi, with a `night` tariff. `taxi: true` lets taxi-only fixed fares apply.
+Fare = `max(minimum, base + perKm × km + perMin × minutes) + booking`, then multiplied by the "Demand right now" range. `steps: [[7, 2.70], [Infinity, 2.50]]` replaces `perKm` when the price per km changes along the trip. `surge: false` means a metered taxi, with a `night` tariff. `taxi: true` lets taxi-only fixed fares apply.
 
 ## Google Maps
 
@@ -125,11 +129,11 @@ Without a Google key, walking and cycling routes come from the free FOSSGIS rout
 
 ## Saved and recent places
 
-Tap the star in a box to save a place. Every place used in a trip is remembered as recent. Both show up when the rider taps an empty box, for the current city. They're stored only in the rider's browser.
+Tap the star in a box to save a place. Every place used in a trip is remembered as recent. Both show up when the rider taps an empty box. Places far from the other end of the trip are left out. They're stored only in the rider's browser.
 
 ## Adding a city
 
-Add an entry to `CITIES` in `js/providers.js` with its name, centre, search box (`bbox`), currency, night-tariff rule, `source` note, products and any `fixedFares`. It appears in the city menu automatically.
+Add a row to `AREAS` in `js/regions.js`: country code, name, centre, radius in km, its `taxi` rates and `source`. Anything left out comes from the country's row in `COUNTRIES`. It appears in the menu automatically. Keys must be 2 to 24 lowercase letters or digits.
 
 ## Free services used when there's no Google key
 
@@ -145,7 +149,7 @@ If routing fails, the app falls back to a straight-line estimate and says so.
 
 ## Next steps
 
-- Real Lisbon taxi tariff; Paris and Berlin
+- Check every published tariff against its official page; add real ones for more cities
 - Public holidays for night tariffs; airport supplements
 - Spanish, Portuguese and other languages
 - App store versions with Capacitor (same code, wrapped as iOS and Android apps)

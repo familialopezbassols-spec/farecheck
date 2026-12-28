@@ -12,7 +12,7 @@
   };
   let places = store.load();
   const same = (a, b) => a && b && Math.abs(a.lat - b.lat) < 1e-5 && Math.abs(a.lng - b.lng) < 1e-5;
-  const slim = p => ({ lat: p.lat, lng: p.lng, label: p.label, city: cityKey });
+  const slim = p => ({ lat: p.lat, lng: p.lng, label: p.label, cc: p.cc });
   const isFav = p => places.fav.some(f => same(f, p));
   function remember(p) {
     if (!p || p.label === 'Dropped pin') return;
@@ -24,16 +24,21 @@
     store.save(places);
     return isFav(p);
   }
-  function storedFor(q) {
+  // Saved and recent places that make sense here: around the other end of the trip if it's set, else all, nearest first.
+  function storedFor(q, role) {
+    const other = state[role === 'pickup' ? 'dropoff' : 'pickup'], from = other || view.center();
+    const away = p => kmBetween([p.lat, p.lng], [from.lat, from.lng]);
     const split = p => { const [main, ...rest] = p.label.split(', '); return { ...p, main, rest: rest.join(', ') }; };
-    const ok = p => p.city === cityKey && (!q || p.label.toLowerCase().includes(q.toLowerCase()));
-    const fav = places.fav.filter(ok).map(p => ({ ...split(p), tag: 'Saved' }));
-    const rec = places.recent.filter(p => ok(p) && !isFav(p)).map(p => ({ ...split(p), tag: 'Recent' }));
+    const ok = p => (!other || away(p) < 100) && (!q || p.label.toLowerCase().includes(q.toLowerCase()));
+    const byDistance = (a, b) => (away(a) > 100) - (away(b) > 100); // keeps newest first within each group
+    const fav = places.fav.filter(ok).sort(byDistance).map(p => ({ ...split(p), tag: 'Saved' }));
+    const rec = places.recent.filter(p => ok(p) && !isFav(p)).sort(byDistance).map(p => ({ ...split(p), tag: 'Recent' }));
     return [...fav, ...rec].slice(0, 6);
   }
 
-  let cityKey = Object.keys(CITIES)[0];
-  try { cityKey = CITIES[localStorage.getItem('farecheck.city')] ? localStorage.getItem('farecheck.city') : cityKey; } catch { }
+  let cityKey = 'madrid';
+  try { cityKey = regionForTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { }
+  try { if (CITIES[localStorage.getItem('farecheck.city')]) cityKey = localStorage.getItem('farecheck.city'); } catch { }
   let city = CITIES[cityKey];
   const state = { pickup: null, dropoff: null, active: 'pickup', trip: null, live: {} };
   let routeSeq = 0;
@@ -55,7 +60,7 @@
   }
 
   // ---- Map ----
-  const view = await B.createMap($('map'), city.center, 13);
+  const view = await B.createMap($('map'), city.center, city.zoom || 13);
   view.onClick((lat, lng) => {
     const role = !state.pickup ? 'pickup' : !state.dropoff ? 'dropoff' : state.active;
     placeAt(role, lat, lng);
@@ -64,6 +69,7 @@
   // ---- Points ----
   function setPoint(role, pt, recalc = true) {
     state[role] = pt;
+    if (role === 'pickup' && pt) pt.region = pt.region || regionFor(pt.lat, pt.lng, pt.cc);
     $(role).value = pt ? pt.label : '';
     starState(role);
     if (pt) {
@@ -76,9 +82,33 @@
   // Exact coordinates are used for the price and the app links; the address is only a label.
   async function placeAt(role, lat, lng) {
     const pt = { lat: +lat.toFixed(6), lng: +lng.toFixed(6), label: 'Dropped pin' };
+    pt.lookup = B.reverse(pt.lat, pt.lng).then(found => {
+      if (!found) return;
+      pt.label = found.label; pt.cc = found.cc;
+      pt.region = regionFor(pt.lat, pt.lng, pt.cc);
+    });
     setPoint(role, pt);
-    const label = await B.reverse(pt.lat, pt.lng);
-    if (label && state[role] === pt) { pt.label = label; $(role).value = label; starState(role); renderResults(); }
+    await pt.lookup;
+    if (state[role] === pt) { $(role).value = pt.label; starState(role); renderResults(); }
+  }
+
+  // ---- Region: which city's or country's prices apply. It follows the pickup. ----
+  // The country matters near borders, so when only the map position is known, wait for the address lookup.
+  async function followPickup(a, seq) {
+    if (a.region.guess && !a.lookup) { // a saved place from before countries were stored
+      a.lookup = B.reverse(a.lat, a.lng).then(found => { if (found?.cc) { a.cc = found.cc; a.region = regionFor(a.lat, a.lng, a.cc); } });
+    }
+    if (a.region.guess) await a.lookup;
+    if (seq === routeSeq && a.region.key) setRegion(a.region.key);
+    return a.region.key;
+  }
+  function setRegion(key) {
+    if (key === cityKey) return;
+    cityKey = key; city = CITIES[key];
+    $('city').value = key;
+    try { localStorage.setItem('farecheck.city', key); } catch { }
+    calib = {};
+    loadCalibration();
   }
 
   function starState(role) {
@@ -105,13 +135,13 @@
         `<li role="option" data-i="${i}" aria-selected="${i === sel}">${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}${esc(it.main)}${it.rest ? `<small>${esc(it.rest)}</small>` : ''}</li>`).join('');
     };
     const close = () => { items = []; sel = -1; draw(); };
-    const showStored = q => { items = storedFor(q); sel = -1; draw(); };
+    const showStored = q => { items = storedFor(q, role); sel = -1; draw(); };
     const choose = async it => {
       close();
       if (it.resolve) { // Google suggestions get their coordinates only when picked
         try { it = { ...it, ...await it.resolve() }; } catch { return toast('Could not find that place. Try another search.'); }
       }
-      setPoint(role, { lat: it.lat, lng: it.lng, label: it.label });
+      setPoint(role, { lat: it.lat, lng: it.lng, label: it.label, cc: it.cc });
       if (!(state.pickup && state.dropoff)) view.setView([it.lat, it.lng], 16);
       if (role === 'pickup' && !state.dropoff) $('dropoff').focus();
     };
@@ -124,8 +154,10 @@
       timer = setTimeout(async () => {
         ctrl?.abort(); ctrl = new AbortController();
         try {
-          const found = await B.search(q, { bbox: city.bbox, center: view.center(), signal: ctrl.signal });
-          items = [...storedFor(q).slice(0, 2), ...found.filter(f => !storedFor(q).slice(0, 2).some(s => s.label === f.label || same(s, f)))].slice(0, 7);
+          const other = state[role === 'pickup' ? 'dropoff' : 'pickup'];
+          const found = await B.search(q, { center: other || view.center(), near: !!other, signal: ctrl.signal });
+          const stored = storedFor(q, role).slice(0, 2);
+          items = [...stored, ...found.filter(f => !stored.some(s => s.label === f.label || same(s, f)))].slice(0, 7);
           sel = -1; draw();
         } catch (e) { if (e.name !== 'AbortError') showStored(q); }
       }, 300);
@@ -179,14 +211,18 @@
   $('demand').addEventListener('change', renderResults);
 
   const citySel = $('city');
-  citySel.innerHTML = Object.entries(CITIES).map(([k, c]) => `<option value="${k}">${esc(c.name)}</option>`).join('');
+  const byName = (a, b) => a[1].name.localeCompare(b[1].name);
+  const options = list => list.sort(byName).map(([k, c]) => `<option value="${k}">${esc(c.name)}</option>`).join('');
+  const all = Object.entries(CITIES);
+  citySel.innerHTML =
+    `<optgroup label="Cities in Europe">${options(all.filter(([, c]) => !c.country && c.cc !== 'us'))}</optgroup>
+     <optgroup label="Cities in the United States">${options(all.filter(([, c]) => !c.country && c.cc === 'us'))}</optgroup>
+     <optgroup label="Anywhere else in…">${options(all.filter(([, c]) => c.country))}</optgroup>`;
   citySel.value = cityKey;
   citySel.addEventListener('change', () => {
-    cityKey = citySel.value; city = CITIES[cityKey];
-    try { localStorage.setItem('farecheck.city', cityKey); } catch { }
     setPoint('pickup', null, false); setPoint('dropoff', null);
-    view.setView(city.center, 13);
-    loadCalibration();
+    setRegion(citySel.value);
+    view.setView(city.center, city.zoom || 13);
   });
 
   // ---- Routes for every way of travelling ----
@@ -215,16 +251,27 @@
     return { km, min: 15 + km / 25 * 60, coords: straight(a, b), exact: false, estimate: true };
   }
 
+  const NOT_COVERED = 'No prices for this pickup yet. Farecheck covers Europe and the United States.';
+  const MAX_KM = 300; // straight line; beyond this a ride comparison makes no sense
+  const message = text => { $('summary').innerHTML = `<p class="notice">${esc(text)}</p>`; $('results').innerHTML = ''; $('source').textContent = ''; };
+
   async function update() {
     hint();
     view.clearRoute();
     state.trip = null; state.live = {}; state.modes = null;
-    if (!(state.pickup && state.dropoff)) { $('summary').innerHTML = ''; $('results').innerHTML = ''; return; }
-
     const seq = ++routeSeq;
     const a = state.pickup, b = state.dropoff;
+    if (!(a && b)) {
+      $('summary').innerHTML = ''; $('results').innerHTML = '';
+      if (a && !await followPickup(a, seq) && seq === routeSeq) message(NOT_COVERED); // also shows the right city early
+      return;
+    }
     $('summary').innerHTML = '<p class="loading">Working out the routes…</p>';
     $('results').innerHTML = '';
+    const key = await followPickup(a, seq);
+    if (seq !== routeSeq) return;
+    if (!key) return message(NOT_COVERED);
+    if (kmBetween([a.lat, a.lng], [b.lat, b.lng]) > MAX_KM) return message('These two places are too far apart for a taxi or ride app. Check that both are right, or try a train or flight.');
     const [drive, walk, bike, transit] = await Promise.all([route(a, b, 'drive'), route(a, b, 'walk'), route(a, b, 'bike'), transitRoute(a, b)]);
     if (seq !== routeSeq) return; // a newer request has started
 
@@ -255,7 +302,11 @@
   }
 
   // ---- Results ----
-  const money = (v, dp = 0) => new Intl.NumberFormat(undefined, { style: 'currency', currency: city.currency, maximumFractionDigits: dp, minimumFractionDigits: dp }).format(v);
+  const money = (v, dp = 0) => {
+    dp = Math.min(dp, currencyInfo(city.currency).dp); // no cents in crowns, forints...
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: city.currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: dp, minimumFractionDigits: dp }).format(v);
+  };
+  const dist = km => city.units === 'mi' ? `${(km / 1.609344).toFixed(1)} miles` : `${km.toFixed(1)} km`;
 
   // ---- Ways to travel: one card each; tap one to see its route on the map ----
   const svg = d => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -267,27 +318,31 @@
     walk: svg('<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M12 15l-1.2-5.5L15 11l3 1M10.8 9.5 8 12.5"/>')
   };
   const dur = m => { const t = Math.max(1, Math.round(m)); return t < 60 ? `${t} min` : `${Math.floor(t / 60)} h ${String(t % 60).padStart(2, '0')}`; };
-  const range = f => { const lo = Math.floor(f.low), hi = Math.ceil(f.high); return lo === hi ? money(lo) : `${money(lo)}–${money(hi)}`; };
+  const bounds = f => { const s = currencyInfo(city.currency).step; return [Math.floor(f.low / s) * s, Math.ceil(f.high / s) * s]; };
+  const range = f => { const [lo, hi] = bounds(f); return lo === hi ? money(lo) : `${money(lo)}–${money(hi)}`; };
 
   function modeList(best) {
     const m = state.modes, tr = city.transit, mm = city.micromobility;
     const tFare = m.transit.fare && m.transit.fare.currency === city.currency ? m.transit.fare.amount : tr.fare(m.transit.km);
+    const farTransit = !m.transit.fare && m.transit.km > 45; // past a city ticket: regional trains cost more
+    const tPrice = farTransit ? 'Varies' : tFare === 0 ? 'Free' : (m.transit.fare || tr.rates === 'official' ? '' : '~') + money(tFare, 2);
     const scoot = mm.unlock + mm.perMin * m.bike.min;
     return [
       { id: 'ride', name: 'Taxi or ride', r: m.drive, color: '#0b5d63', low: best.f.low,
         price: best.f.fixed ? money(best.f.low) : best.f.live && best.f.low === best.f.high ? money(best.f.low, 2) : range(best.f),
-        detail: `Cheapest option is ${best.p.name}. ${m.drive.km.toFixed(1)} km by road, ${m.drive.traffic ? 'with live traffic' : 'with typical traffic'}. All ride prices are below.` },
-      { id: 'transit', name: tr.name, r: m.transit, color: '#7a3db8', low: tFare, price: money(tFare, 2),
+        detail: `Cheapest option is ${best.p.name}. ${dist(m.drive.km)} by road, ${m.drive.traffic ? 'with live traffic' : 'with typical traffic'}. All ride prices are below.` },
+      { id: 'transit', name: tr.name, r: m.transit, color: '#7a3db8', low: tFare, price: tPrice,
         detail: [m.transit.lines?.length ? `Lines: ${m.transit.lines.join(', ')}.` : '',
           m.transit.estimate ? 'Journey time is an estimate (walk to the stop, wait, ride); add a Google Maps key for real timetables.' : '',
-          m.transit.fare ? 'Fare from Google.' : tr.note].filter(Boolean).join(' ') },
+          m.transit.fare ? 'Fare from Google.' : farTransit ? 'A trip this long needs a regional train or bus. Check the local company for the price.' : tr.note].filter(Boolean).join(' ') },
       { id: 'scooter', name: 'Scooter or e\u2011bike', r: m.bike, color: '#c2410c', low: scoot, price: money(scoot, 2),
         detail: `Shared scooter or e-bike at about ${money(mm.unlock, 2)} to unlock plus ${money(mm.perMin, 2)} a minute (sample rate; varies by company). Uses the cycling route.` },
-      { id: 'bike', name: 'Own bike', r: m.bike, color: '#2a7d3f', low: 0, price: 'Free', detail: `${m.bike.km.toFixed(1)} km on a cycling route.` },
-      { id: 'walk', name: 'Walk', r: m.walk, color: '#6b7280', dashed: true, low: 0, price: 'Free', detail: `${m.walk.km.toFixed(1)} km on foot.` }
+      { id: 'bike', name: 'Own bike', r: m.bike, color: '#2a7d3f', low: 0, price: 'Free', detail: `${dist(m.bike.km)} on a cycling route.` },
+      { id: 'walk', name: 'Walk', r: m.walk, color: '#6b7280', dashed: true, low: 0, price: 'Free', detail: `${dist(m.walk.km)} on foot.` }
     ];
   }
 
+  const m150 = () => state.trip.km > 150;
   function renderModes(best) {
     const list = modeList(best);
     const fastest = list.reduce((a, b) => b.r.min < a.r.min ? b : a);
@@ -302,7 +357,8 @@
         </button>`).join('')}</div>
       <p class="mode-detail"><b>${esc(sel.name)}: ${esc(dur(sel.r.min))}, ${esc(sel.price)}.</b> ${esc(sel.detail)}</p>` +
       (sel.r.exact || sel.r.estimate ? '' : '<p class="warn">Route service unavailable, so this distance is estimated from a straight line.</p>') +
-      `<h2 class="section">Ride prices</h2>`;
+      `<h2 class="section">Ride prices in ${esc(city.name)}</h2>` +
+      (m150() ? '<p class="warn">This is a long trip. Many drivers and apps won\u2019t take it, or will agree a price first.</p>' : '');
   }
 
   $('summary').addEventListener('click', e => {
@@ -332,27 +388,26 @@
     renderModes(rows[0]);
 
     $('results').innerHTML = rows.map(({ p, prov, f }, i) => {
-      const lo = Math.floor(f.low), hi = Math.ceil(f.high);
-      const price = f.fixed ? money(f.low) : (f.live && f.low === f.high) ? money(f.low, 2) : lo === hi ? money(lo) : `${money(lo)}–${money(hi)}`;
+      const price = f.fixed ? money(f.low) : (f.live && f.low === f.high) ? money(f.low, 2) : range(f);
       const href = prov.link(state.pickup, state.dropoff);
       const kind = f.live ? 'Live price from ' + prov.name
-        : f.fixed ? f.fixed + ', no extras'
+        : f.fixed ? f.fixed + (city.cc === 'us' ? ', plus tolls and tip' : '')
         : p.surge ? 'App price, changes with demand' : 'Metered taxi';
       const adj = f.calib && !f.fixed && !f.live ? `adjusted using ${f.calib.n} ${f.calib.source === 'mine' ? 'of your' : 'rider'} price report${f.calib.n === 1 ? '' : 's'}` : '';
-      const sub = [kind, adj, f.night ? 'night/weekend tariff' : '', prov.prefills ? '' : 'destination copied when you open it'].filter(Boolean).join(' · ');
+      const sub = [kind, adj, f.night ? city.nightLabel || 'night/weekend tariff' : '', prov.prefills ? '' : 'destination copied when you open it'].filter(Boolean).join(' · ');
       const reportsTag = f.calib && !f.fixed ? `<em class="reports">${f.calib.source === 'mine' ? 'Your reports' : 'Rider reports'} (${f.calib.n})</em>` : '';
-      const flag = f.live ? '<em class="live">Live</em>' : reportsTag || ((!f.fixed && p.rates === 'sample') ? '<em class="sample">Sample rate</em>' : '');
+      const flag = f.live ? '<em class="live">Live</em>' : reportsTag || ((!f.fixed && p.rates === 'sample') ? '<em class="sample">Estimate</em>' : '');
       return `<li class="ride${i === 0 ? ' best' : ''}">
-        <span class="badge" style="background:${prov.color}">${esc(prov.name[0])}</span>
+        <span class="badge" style="background:${prov.color}">${esc(prov.badge || prov.name[0])}</span>
         <span class="name">${esc(p.name)}${i === 0 ? '<em>Cheapest</em>' : ''}${flag}</span>
         <span class="price">${price}</span>
         <span class="bar"><i style="left:${(f.low / max * 100).toFixed(1)}%;right:${(100 - f.high / max * 100).toFixed(1)}%"></i></span>
-        <a class="go" href="${esc(href)}" target="_blank" rel="noopener" data-copy="${prov.prefills ? '' : '1'}" data-product="${esc(p.id)}">Open ${esc(prov.name)}</a>
+        <a class="go" href="${esc(href)}" target="_blank" rel="noopener" data-copy="${prov.prefills ? '' : '1'}" data-product="${esc(p.id)}">${esc(prov.cta || 'Open ' + prov.name)}</a>
         <span class="sub">${esc(sub)}${f.fixed || f.live ? '' : ` <button type="button" class="report-link" data-report="${esc(p.id)}">What did it cost?</button>`}</span>
       </li>`;
     }).join('');
 
-    $('source').textContent = city.source + (anySample ? ' Rides marked "Sample rate" use placeholder rates until real ones are added.' : '');
+    $('source').textContent = city.source + (anySample ? ' Rides marked "Estimate" are worked out from typical prices, not from a published price list.' : '');
   }
 
   $('results').addEventListener('click', e => {
@@ -424,11 +479,11 @@
     if (!prod || s.fixed) return;
     reporting = s;
     const prov = PROVIDERS[prod.provider];
-    $('report-title').textContent = `What price did ${prov.name} show you?`;
-    $('report-trip').textContent = `For this trip: ${s.km.toFixed(1)} km, about ${Math.round(s.min)} min. Your answer makes the estimates more accurate for everyone.`;
+    $('report-title').textContent = prov.ask || `What price did ${prov.name} show you?`;
+    $('report-trip').textContent = `For this trip: ${dist(s.km)}, about ${Math.round(s.min)} min. Your answer makes the estimates more accurate for everyone.`;
     $('report-product').innerHTML = city.products.filter(p => p.provider === prod.provider)
       .map(p => `<option value="${esc(p.id)}"${p.id === prod.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
-    $('report-cur').textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: city.currency }).formatToParts(0).find(x => x.type === 'currency').value;
+    $('report-cur').textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: city.currency, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find(x => x.type === 'currency').value;
     $('report-price').value = '';
     $('report-error').hidden = true;
     $('report').hidden = false;
@@ -442,13 +497,15 @@
   $('report-form').addEventListener('submit', async e => {
     e.preventDefault();
     if (!reporting) return;
-    const price = parseFloat($('report-price').value.replace(',', '.').replace(/[^\d.]/g, ''));
+    // "12,40" and "12.40" are decimals; "4,290" and "4 290" are thousands
+    const price = parseFloat($('report-price').value.replace(/[^\d.,]/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'));
+    const perEuro = currencyInfo(city.currency).perEuro, possible = price >= perEuro && price <= 1000 * perEuro;
     const prod = city.products.find(p => p.id === $('report-product').value);
     const when = new Date(reporting.at);
     const base = estimateFare(city, prod, { km: reporting.km, min: reporting.min }, 'normal', when).base;
     const ratio = price / base;
-    if (!(price >= 1 && price <= 500) || !(ratio >= 0.3 && ratio <= 4)) {
-      $('report-error').textContent = price >= 1 && price <= 500
+    if (!possible || !(ratio >= 0.3 && ratio <= 4)) {
+      $('report-error').textContent = possible
         ? 'That price is far from what this trip normally costs. Check it was for this trip.'
         : 'Enter the price as a number, for example 12.40';
       $('report-error').hidden = false;

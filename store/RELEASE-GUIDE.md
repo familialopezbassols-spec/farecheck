@@ -10,9 +10,9 @@ Step by step, for someone who has never published an app. The iOS and Android pr
 
 These decide whether the app gets approved and whether it's honest to users.
 
-- [ ] **Replace the sample ride prices** in `js/providers.js`. Every product marked `rates: 'sample'` shows a "Sample rate" tag in the app. Real users shouldn't see made-up prices. If you can't get real numbers for a company yet, remove that product rather than ship a guess.
+- [ ] **Replace the sample ride prices** in `js/providers.js` and `js/regions.js`. Every product marked `rates: 'sample'` shows an "Estimate" tag in the app. Real users shouldn't see made-up prices. If you can't get real numbers for a company yet, remove that product rather than ship a guess.
 - [ ] **Turn on Google Maps:** put a key in `js/config.js` (see README, "Google Maps"). The free OpenStreetMap services the app uses without a key don't allow use by a public app. With Google, also add these to the key's allowed referrers so it works inside the app: `capacitor://localhost/*` (iOS) and `https://localhost/*` (Android).
-- [ ] **Update the 2027 prices.** Madrid and Barcelona taxi and metro prices change on 1 January 2027 (Madrid's airport taxi becomes €34). Edit `js/providers.js`.
+- [ ] **Update the 2027 prices.** Madrid and Barcelona taxi and metro prices change on 1 January 2027 (Madrid's airport flat fare already switches to €34 by itself). Edit `js/providers.js`.
 - [ ] **Host the privacy policy.** Fill in the yellow blanks in `store/privacy-policy.html` (date, your name, email) and put it online. GitHub Pages, Netlify or your own site all work. You'll paste its address into both stores.
 - [ ] **Have a support contact:** an email address or simple web page.
 - [ ] **Pick the app ID.** `com.farecheck.app` is a placeholder and can't be changed after the first upload. Use something you own, like `com.yourname.farecheck`. Change it in `capacitor.config.json`, then in Xcode (Bundle Identifier) and in `android/app/build.gradle` (`applicationId` only; leave `namespace` as it is).

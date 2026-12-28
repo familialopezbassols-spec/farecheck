@@ -36,7 +36,8 @@ try { reports = fs.readFileSync(REPORTS_FILE, 'utf8').split('\n').filter(Boolean
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 function cleanReport(r) {
   if (!r || !ID.test(r.city) || !ID.test(r.product)) return null;
-  if (!num(r.price, 1, 500) || !num(r.base, 0.5, 500) || !num(r.km, 0.05, 200) || !num(r.min, 0.5, 600)) return null;
+  if (!num(r.price, 0.5, 5e5) || !num(r.base, 0.5, 5e5) || !num(r.km, 0.05, 600) || !num(r.min, 0.5, 600)) return null;
+  // Prices are in the local currency (a taxi can be 6 euros or 6,000 forints), so the real check is the ratio.
   const ratio = r.price / r.base;
   if (ratio < 0.3 || ratio > 4) return null; // almost certainly a typo or a different trip
   return {

@@ -5,8 +5,9 @@
  * Each backend provides:
  *   createMap(element, [lat, lng], zoom) -> view with setView, onClick, setMarker,
  *                                           removeMarker, drawRoute, clearRoute, center
- *   search(text, { bbox, center, signal }) -> [{ main, rest, label, lat, lng } | { ..., resolve() }]
- *   reverse(lat, lng)                      -> address text or null
+ *   search(text, { center, near, signal }) -> [{ main, rest, label, lat, lng, cc } | { ..., resolve() }]
+ *                                             anywhere in Europe and the US; `near` favours places around `center`
+ *   reverse(lat, lng)                      -> { label, cc } or null (cc: country code)
  *   route(a, b, mode)                      -> { km, min, coords: [[lat, lng]...], traffic, fare?, lines? }
  *                                             mode: 'drive' | 'walk' | 'bike' | 'transit'
  *   supportsTransit                        -> true if route() can do public transport
@@ -27,7 +28,7 @@ window.MAPS = {};
   function fmt(p) {
     const street = p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : '';
     const main = p.name || street || p.city || 'Unnamed place';
-    const rest = [p.name && street !== p.name ? street : '', p.district || p.locality, p.city].filter((v, i, a) => v && v !== main && a.indexOf(v) === i);
+    const rest = [p.name && street !== p.name ? street : '', p.district || p.locality, p.city, p.countrycode?.toUpperCase() === 'US' ? p.state : ''].filter((v, i, a) => v && v !== main && a.indexOf(v) === i);
     return { main, rest: rest.join(', ') };
   }
 
@@ -68,22 +69,25 @@ window.MAPS = {};
       };
     },
 
-    async search(q, { bbox, center, signal }) {
-      const url = `${GEOCODER}/api/?q=${encodeURIComponent(q)}&lat=${center.lat}&lon=${center.lng}&limit=6&bbox=${bbox.join(',')}`;
+    async search(q, { center, near, signal }) {
+      // location_bias_scale: low favours places nearby, high favours well-known places anywhere.
+      const url = `${GEOCODER}/api/?q=${encodeURIComponent(q)}&lat=${center.lat}&lon=${center.lng}&zoom=12&location_bias_scale=${near ? .2 : .5}&limit=15`;
       const j = await (await fetch(url, { signal })).json();
-      return j.features.map(f => {
+      return j.features.filter(f => !f.properties.countrycode || coveredCountry(f.properties.countrycode)).slice(0, 7).map(f => {
         const { main, rest } = fmt(f.properties);
-        return { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], main, rest, label: rest ? `${main}, ${rest}` : main };
+        const cc = f.properties.countrycode;
+        return { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], cc, main,
+          rest: [rest, cc && COUNTRY_NAMES[coveredCountry(cc)]].filter(Boolean).join(', '), label: rest ? `${main}, ${rest}` : main };
       });
     },
 
     async reverse(lat, lng) {
       try {
-        const j = await (await fetch(`${GEOCODER}/reverse?lat=${lat}&lon=${lng}`)).json();
+        const j = await (await fetch(`${GEOCODER}/reverse?lat=${lat}&lon=${lng}`, { signal: AbortSignal.timeout(6000) })).json();
         const f = j.features && j.features[0];
         if (!f) return null;
         const { main, rest } = fmt(f.properties);
-        return rest ? `${main}, ${rest}` : main;
+        return { label: rest ? `${main}, ${rest}` : main, cc: f.properties.countrycode };
       } catch { return null; }
     },
 
@@ -179,12 +183,12 @@ window.MAPS = {};
 
     // Places API (New) autocomplete. Results are resolved to coordinates only when picked,
     // which keeps the typing + pick inside one billing session.
-    async search(q, { bbox, signal }) {
+    async search(q, { center, signal }) {
       const { AutocompleteSuggestion, AutocompleteSessionToken } = await google.maps.importLibrary('places');
       token = token || new AutocompleteSessionToken();
       const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
         input: q, sessionToken: token,
-        locationRestriction: { west: bbox[0], south: bbox[1], east: bbox[2], north: bbox[3] }
+        locationBias: { center: { lat: center.lat, lng: center.lng }, radius: 50000 } // 50 km is Google's maximum
       });
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       return suggestions.filter(s => s.placePrediction).map(s => {
@@ -195,9 +199,10 @@ window.MAPS = {};
           label: p.text.text,
           async resolve() {
             const place = p.toPlace();
-            await place.fetchFields({ fields: ['location'] });
+            await place.fetchFields({ fields: ['location', 'addressComponents'] });
             token = null; // session ends when a place is picked
-            return { ...ll(place.location), label: p.text.text };
+            const cc = place.addressComponents?.find(c => c.types.includes('country'))?.shortText;
+            return { ...ll(place.location), label: p.text.text, cc };
           }
         };
       });
@@ -207,7 +212,8 @@ window.MAPS = {};
       try {
         const { Geocoder } = await google.maps.importLibrary('geocoding');
         const { results } = await new Geocoder().geocode({ location: { lat, lng } });
-        return results[0]?.formatted_address || null;
+        if (!results[0]) return null;
+        return { label: results[0].formatted_address, cc: results[0].address_components?.find(c => c.types.includes('country'))?.short_name };
       } catch { return null; }
     },
 

@@ -3,8 +3,8 @@
  * on a bad connection. Maps, search, routes and live quotes always go to the network.
  * Bump VERSION whenever you deploy changes.
  */
-const VERSION = 'farecheck-v3';
-const SHELL = ['./', 'index.html', 'styles.css', 'js/config.js', 'js/providers.js', 'js/maps.js', 'js/app.js',
+const VERSION = 'farecheck-v4';
+const SHELL = ['./', 'index.html', 'styles.css', 'js/config.js', 'js/providers.js', 'js/regions.js', 'js/maps.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

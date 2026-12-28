@@ -7,7 +7,8 @@
  * Used when FARECHECK_CONFIG.demo is true. The real app uses MAPS.osm or MAPS.google.
  */
 {
-  const P = (main, rest, lat, lng) => ({ main, rest, lat, lng, label: `${main}, ${rest}` });
+  let cc = 'es';
+  const P = (main, rest, lat, lng, country) => ({ main, rest, lat, lng, cc: cc = country || cc, label: `${main}, ${rest}` }); // country carries on to the next lines
   const PLACES = [
     // Madrid
     P('Puerta del Sol', 'Centro, Madrid', 40.41694, -3.70358),
@@ -49,7 +50,7 @@
     P('Aeroport del Prat T1', 'El Prat de Llobregat', 41.28920, 2.07320),
     P('Aeroport del Prat T2', 'El Prat de Llobregat', 41.30360, 2.07310),
     // Lisbon
-    P('Praça do Comércio', 'Baixa, Lisboa', 38.70760, -9.13650),
+    P('Praça do Comércio', 'Baixa, Lisboa', 38.70760, -9.13650, 'pt'),
     P('Rossio', 'Baixa, Lisboa', 38.71390, -9.13910),
     P('Cais do Sodré', 'Misericórdia, Lisboa', 38.70590, -9.14520),
     P('Bairro Alto (São Pedro de Alcântara)', 'Misericórdia, Lisboa', 38.71540, -9.14440),
@@ -62,7 +63,48 @@
     P('Torre de Belém', 'Belém, Lisboa', 38.69160, -9.21600),
     P('Estádio da Luz', 'São Domingos de Benfica, Lisboa', 38.75270, -9.18470),
     P('Gare do Oriente', 'Parque das Nações, Lisboa', 38.76790, -9.09900),
-    P('Aeroporto de Lisboa', 'Olivais, Lisboa', 38.77420, -9.13420)
+    P('Aeroporto de Lisboa', 'Olivais, Lisboa', 38.77420, -9.13420),
+    // Paris
+    P('Tour Eiffel', '7e, Paris', 48.85837, 2.29448, 'fr'),
+    P('Musée du Louvre', '1er, Paris', 48.86061, 2.33764),
+    P('Gare du Nord', '10e, Paris', 48.88090, 2.35530),
+    P('Sacré-Cœur', '18e, Paris', 48.88670, 2.34310),
+    P('Aéroport Charles de Gaulle', 'Roissy', 49.00970, 2.54790),
+    P('Aéroport d\u2019Orly', 'Orly', 48.72620, 2.36520),
+    // London
+    P('Big Ben', 'Westminster, London', 51.50070, -0.12460, 'gb'),
+    P('King\u2019s Cross Station', 'Camden, London', 51.53080, -0.12380),
+    P('Tower Bridge', 'Southwark, London', 51.50550, -0.07540),
+    P('Camden Market', 'Camden, London', 51.54150, -0.14650),
+    P('Heathrow Airport', 'Hillingdon, London', 51.47000, -0.45430),
+    // Berlin
+    P('Brandenburger Tor', 'Mitte, Berlin', 52.51630, 13.37770, 'de'),
+    P('Alexanderplatz', 'Mitte, Berlin', 52.52190, 13.41320),
+    P('East Side Gallery', 'Friedrichshain, Berlin', 52.50500, 13.43970),
+    P('Flughafen Berlin Brandenburg', 'Schönefeld', 52.36670, 13.50330),
+    // Rome
+    P('Colosseo', 'Centro, Roma', 41.89020, 12.49220, 'it'),
+    P('Fontana di Trevi', 'Centro, Roma', 41.90090, 12.48330),
+    P('Roma Termini', 'Esquilino, Roma', 41.90100, 12.50180),
+    P('Aeroporto di Fiumicino', 'Fiumicino', 41.80030, 12.23890),
+    // Amsterdam
+    P('Amsterdam Centraal', 'Centrum, Amsterdam', 52.37910, 4.90030, 'nl'),
+    P('Rijksmuseum', 'Zuid, Amsterdam', 52.36000, 4.88520),
+    P('Schiphol Airport', 'Haarlemmermeer', 52.31050, 4.76830),
+    // New York
+    P('Times Square', 'Manhattan, New York', 40.75800, -73.98550, 'us'),
+    P('Central Park', 'Manhattan, New York', 40.78120, -73.96650),
+    P('Grand Central Terminal', 'Manhattan, New York', 40.75270, -73.97720),
+    P('Brooklyn Bridge', 'Brooklyn, New York', 40.70610, -73.99690),
+    P('JFK Airport', 'Queens, New York', 40.64130, -73.77810),
+    // Los Angeles, Chicago, San Francisco
+    P('Hollywood Walk of Fame', 'Hollywood, Los Angeles', 34.10160, -118.32670),
+    P('Santa Monica Pier', 'Santa Monica, Los Angeles', 34.00830, -118.49870),
+    P('LAX Airport', 'Los Angeles', 33.94160, -118.40850),
+    P('Millennium Park', 'The Loop, Chicago', 41.88260, -87.62260),
+    P('Wrigley Field', 'Lake View, Chicago', 41.94840, -87.65530),
+    P('Union Square', 'Downtown, San Francisco', 37.78800, -122.40750),
+    P('Golden Gate Bridge', 'Presidio, San Francisco', 37.81990, -122.47830)
   ];
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const near = (p, c, km) => kmBetween([p.lat, p.lng], [c.lat, c.lng]) <= km;
@@ -97,16 +139,17 @@
       return view;
     },
 
-    async search(q, { bbox: [w, s, e, n] }) {
+    async search(q, { center }) {
       const t = plain(q.trim());
       if (!t) return [];
-      return PLACES.filter(p => p.lng >= w && p.lng <= e && p.lat >= s && p.lat <= n && plain(p.label).includes(t)).slice(0, 6);
+      const away = p => kmBetween([p.lat, p.lng], [center.lat, center.lng]);
+      return PLACES.filter(p => plain(p.label).includes(t)).sort((a, b) => away(a) - away(b)).slice(0, 6);
     },
 
     async reverse(lat, lng) {
       const pt = { lat, lng };
       const best = PLACES.reduce((b, p) => (!b || kmBetween([p.lat, p.lng], [lat, lng]) < kmBetween([b.lat, b.lng], [lat, lng])) ? p : b, null);
-      return best && near(best, pt, 0.6) ? `Near ${best.main}` : `Pin at ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      return { label: best && near(best, pt, 0.6) ? `Near ${best.main}` : `Pin at ${lat.toFixed(4)}, ${lng.toFixed(4)}`, cc: best && near(best, pt, 60) ? best.cc : undefined };
     },
 
     async route() { throw new Error('No router in the demo'); }

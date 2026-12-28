@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Farecheck – compare ride prices</title>
-<meta name="description" content="Compare Uber, Bolt, Cabify, FREENOW and taxi prices for the same trip, then open the cheapest app with your trip filled in.">
+<meta name="description" content="Compare Uber, Bolt, Lyft, FREENOW, Cabify and taxi prices for the same trip anywhere in Europe or the United States, next to public transport, bike and walking.">
 <meta name="theme-color" content="#0b5d63">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -20,7 +20,7 @@
   <aside class="panel">
     <header class="top">
       <h1>Farecheck</h1>
-      <label class="sr" for="city">City</label>
+      <label class="sr" for="city">City or country</label>
       <select id="city"></select>
     </header>
 
@@ -78,7 +78,7 @@
     <section id="summary" aria-live="polite"></section>
     <ol id="results"></ol>
 
-    <p class="note">Prices are estimates from each company's fare table, shown as a range because app prices change with demand. Tap a company to see its exact price in its own app.</p>
+    <p class="note">Prices are estimates, shown as a range because app prices change with demand. Tap a company to see its exact price in its own app.</p>
     <p class="note" id="source"></p>
   </aside>
 
@@ -106,6 +106,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/config.js"></script>
 <script src="js/providers.js"></script>
+<script src="js/regions.js"></script>
 <script src="js/maps.js"></script>
 <script src="js/app.js"></script>
 </body>

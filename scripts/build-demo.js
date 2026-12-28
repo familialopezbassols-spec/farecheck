@@ -12,7 +12,7 @@ const OUT = path.join(ROOT, 'demo');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'js'), { recursive: true });
 fs.mkdirSync(path.join(OUT, 'icons'), { recursive: true });
-for (const f of ['providers.js', 'maps.js', 'demo.js', 'app.js']) fs.copyFileSync(path.join(ROOT, 'js', f), path.join(OUT, 'js', f));
+for (const f of ['providers.js', 'regions.js', 'maps.js', 'demo.js', 'app.js']) fs.copyFileSync(path.join(ROOT, 'js', f), path.join(OUT, 'js', f));
 fs.copyFileSync(path.join(ROOT, 'icons', 'icon-192.png'), path.join(OUT, 'icons', 'icon-192.png'));
 
 fs.writeFileSync(path.join(OUT, 'styles.css'), fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8') + `
@@ -28,10 +28,10 @@ fs.writeFileSync(path.join(OUT, 'styles.css'), fs.readFileSync(path.join(ROOT, '
 let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const rep = (from, to) => { if (!html.includes(from)) throw new Error('Not found in index.html: ' + from); html = html.replace(from, to); };
 rep(/<title>[^<]*<\/title>/.exec(html)[0], `<title>Farecheck demo</title>
-<meta name="claude:search" content="A demo of Farecheck, a free app that compares the price and time of taxis, ride apps, metro or bus, scooters, cycling and walking for one trip in Madrid, Barcelona and Lisbon. Pick a pickup and destination from well-known places and compare every way to get there, cheapest first, with buttons that open each ride app. Teal and white map-and-panel layout, like a ride price comparison app.">`);
+<meta name="claude:search" content="A demo of Farecheck, a free app that compares the price and time of taxis, ride apps, metro or bus, scooters, cycling and walking for one trip in Europe or the United States. Pick a pickup and destination from well-known places and compare every way to get there, cheapest first, with buttons that open each ride app. Teal and white map-and-panel layout, like a ride price comparison app.">`);
 rep('<link rel="manifest" href="manifest.webmanifest">\n', '');
 rep('<link rel="apple-touch-icon" href="icons/icon-192.png">\n', '');
-rep('<form id="trip"', `<p class="demo-note"><b>Demo.</b> Search the built-in list of well-known places (try "Sol" and "Bernabéu"), or tap the map. Street map, address search and street routes are switched off here, so trip distances are estimated. Prices are worked out as in the app.</p>
+rep('<form id="trip"', `<p class="demo-note"><b>Demo.</b> Search the built-in list of well-known places (try "Sol", "Louvre", "Big Ben" or "Times Square"), or tap the map. Street map, address search and street routes are switched off here, so trip distances are estimated. Prices are worked out as in the app.</p>
 
     <form id="trip"`);
 rep('<script src="js/config.js"></script>', '<script>window.FARECHECK_CONFIG = { demo: true };</script>');
