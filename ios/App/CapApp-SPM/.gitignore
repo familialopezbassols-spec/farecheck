@@ -8,3 +8,6 @@ DerivedData/
 .swiftpm/config/registries.json
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 .netrc
+
+# Link into node_modules, recreated by "npm run sync". Must stay out of git: GitHub Pages cannot deploy with it.
+/symlinks
