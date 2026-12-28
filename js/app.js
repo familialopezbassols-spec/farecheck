@@ -277,7 +277,7 @@
   async function update() {
     hint();
     view.clearRoute();
-    state.trip = null; state.live = {}; state.modes = null;
+    state.trip = null; state.live = {}; state.modes = null; $('types').hidden = true;
     const seq = ++routeSeq;
     const a = state.pickup, b = state.dropoff;
     if (!(a && b)) {
@@ -531,8 +531,7 @@
     const t = state.trip;
     if (!t) return;
     const demand = $('demand').value, now = new Date();
-    const rows = city.products
-      .map(p => {
+    const priced = list => list.map(p => {
         const live = state.live[p.id];
         const c = calib[p.id];
         const f = live && isFinite(live.low) && isFinite(live.high)
@@ -540,15 +539,24 @@
           : { ...estimateFare(city, p, t, demand, now, c ? c.factor : 1), calib: c };
         return { p, prov: PROVIDERS[p.provider], f };
       })
-      .sort((a, b) => a.f.mid - b.f.mid);
+      .sort((a, b) => (b.p.type === 'fast') - (a.p.type === 'fast') || a.f.mid - b.f.mid); // quick-pickup rides first, then by price
+    const rows = priced(ridesOfType(city, rideType));
+    const cheapest = (rows.length ? rows : priced(ridesOfType(city, 'cheap'))).reduce((a, b) => b.f.mid < a.f.mid ? b : a);
     const max = Math.max(...rows.map(r => r.f.high));
     const anySample = rows.some(r => !r.f.live && !r.f.fixed && !r.f.calib && r.p.rates === 'sample');
 
     const lock = locked();
-    renderModes(rows[0], lock);
+    renderModes(cheapest, lock);
+    renderTypes();
+    if (!rows.length) {
+      $('results').innerHTML = `<li class="notice">Farecheck doesn\u2019t know any ${esc(RIDE_TYPES[rideType].name.toLowerCase())} rides here. Choose Cheapest to see the ordinary cars.</li>`;
+      $('source').textContent = '';
+      return;
+    }
     if (lock) { $('results').innerHTML = unlockCard(rows.length); $('source').textContent = ''; return; }
 
-    $('results').innerHTML = rows.map(({ p, prov, f }, i) => {
+    $('results').innerHTML = rows.map(({ p, prov, f }) => {
+      const best = p === cheapest.p, stars = ratingFor(p.provider);
       const price = f.fixed ? money(f.low) : (f.live && f.low === f.high) ? money(f.low, 2) : range(f);
       const deal = CONFIG.partnerLinks?.[p.provider], paid = /^https:\/\//.test(deal || '');
       const href = paid ? deal : prov.link(state.pickup, state.dropoff);
@@ -556,23 +564,107 @@
         : f.fixed ? f.fixed + (city.cc === 'us' ? ', plus tolls and tip' : '')
         : p.surge ? 'App price, changes with demand' : 'Metered taxi';
       const adj = f.calib && !f.fixed && !f.live ? `adjusted using ${f.calib.n} ${f.calib.source === 'mine' ? 'of your' : 'rider'} price report${f.calib.n === 1 ? '' : 's'}` : '';
-      const sub = [kind, adj, f.night ? city.nightLabel || 'night/weekend tariff' : '', prov.prefills && !paid ? '' : 'destination copied when you open it', paid ? 'we may earn money if you use this link' : ''].filter(Boolean).join(' · ');
+      const sub = [kind, adj, f.night ? city.nightLabel || 'night/weekend tariff' : '', prov.prefills && !paid ? '' : 'destination copied when you open it', p.type ? (p.provider === 'taxi' ? 'ask for a large one' : `choose it in the app; not offered in every town`) : '', paid ? 'we may earn money if you use this link' : ''].filter(Boolean).join(' · ');
       const reportsTag = f.calib && !f.fixed ? `<em class="reports">${f.calib.source === 'mine' ? 'Your reports' : 'Rider reports'} (${f.calib.n})</em>` : '';
       const flag = f.live ? '<em class="live">Live</em>' : reportsTag || ((!f.fixed && p.rates === 'sample') ? '<em class="sample">Estimate</em>' : '');
-      return `<li class="ride${i === 0 ? ' best' : ''}">
+      return `<li class="ride${best ? ' best' : ''}">
         <span class="badge">${esc(prov.badge || prov.name[0])}</span>
-        <span class="name">${esc(p.name)}${i === 0 ? '<em>Cheapest</em>' : ''}${flag}</span>
+        <span class="name">${esc(p.name)}${best ? '<em>Cheapest</em>' : ''}${p.type === 'fast' ? '<em>Quicker pickup</em>' : ''}${flag}</span>
         <span class="price">${price}</span>
         <span class="bar"><i style="left:${(f.low / max * 100).toFixed(1)}%;right:${(100 - f.high / max * 100).toFixed(1)}%"></i></span>
         <a class="go" href="${esc(href)}" target="_blank" rel="noopener" data-copy="${prov.prefills && !paid ? '' : '1'}" data-product="${esc(p.id)}">${esc(prov.cta || 'Open ' + prov.name)}</a>
         <span class="sub">${esc(sub)}${f.fixed || f.live ? '' : ` <button type="button" class="report-link" data-report="${esc(p.id)}">What did it cost?</button>`}</span>
+        <span class="sub">${stars ? `<b>Safety ${stars.safety}/5, comfort ${stars.comfort}/5</b> (${esc(stars.from)}) ` : ''}<button type="button" class="trust-link report-link" data-trust="${esc(p.provider)}">${stars ? 'See more' : 'Safety and reviews'}</button></span>
       </li>`;
     }).join('') + sponsor();
 
     $('source').textContent = city.source + (anySample ? ' Rides marked "Estimate" are worked out from typical prices, not from a published price list.' : '');
   }
 
+  // ---- Kind of car ----
+  const TYPE_KEY = 'farecheck.type.v1';
+  let rideType = 'cheap';
+  try { const v = localStorage.getItem(TYPE_KEY); if (Object.hasOwn(RIDE_TYPES, v)) rideType = v; } catch { }
+  function renderTypes() {
+    const { drive, ...others } = state.modes;
+    const quick = Object.entries(others).sort((a, b) => a[1].min - b[1].min)[0];
+    const names = { transit: 'public transport', bike: 'a bike or scooter', walk: 'walking' };
+    const tip = rideType === 'fast' && quick[1].min < drive.min ? ` For this trip, ${names[quick[0]]} looks quicker than any car: ${dur(quick[1].min)}.` : '';
+    $('types').hidden = false;
+    $('types').innerHTML = `<div class="types" role="group" aria-label="Kind of car">${Object.entries(RIDE_TYPES).map(([id, t]) =>
+      `<button type="button" data-type="${id}" aria-pressed="${id === rideType}">${esc(t.name)}</button>`).join('')}</div>
+      <p class="muted type-note">${esc(RIDE_TYPES[rideType].note + tip)}</p>`;
+  }
+  $('types').addEventListener('click', e => {
+    const b = e.target.closest('[data-type]'); if (!b) return;
+    rideType = b.dataset.type;
+    try { localStorage.setItem(TYPE_KEY, rideType); } catch { }
+    renderResults();
+    $('types').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+  });
+
+  // ---- Safety and reviews ----
+  // Stars only ever come from riders: everyone's when there is a server (reportsApi), else this phone's own.
+  const RATINGS = 'farecheck.ratings.v1';
+  const myRatings = () => { try { return JSON.parse(localStorage.getItem(RATINGS)) || {}; } catch { return {}; } };
+  let shared = {}, sharedCity = null; // provider -> { safety, comfort, n }
+  function ratingFor(provider) {
+    const all = sharedCity === cityKey && shared[provider], own = myRatings()[cityKey + ':' + provider];
+    return all ? { ...all, from: `${all.n} riders` } : own ? { ...own, from: 'your rating' } : null;
+  }
+  async function loadRatings() {
+    if (!REPORTS_API || sharedCity === cityKey) return;
+    const forCity = cityKey;
+    try {
+      const j = await (await fetch(`${REPORTS_API}/ratings?city=${encodeURIComponent(forCity)}`)).json();
+      if (forCity !== cityKey) return;
+      shared = j.providers || {}; sharedCity = forCity;
+      renderResults();
+    } catch { /* server unreachable: only this phone's own ratings */ }
+  }
+  let rating = null; // provider being looked at
+  for (const f of document.querySelectorAll('.stars')) {
+    f.insertAdjacentHTML('beforeend', `<div>${[1, 2, 3, 4, 5].map(v => `<label><input type="radio" name="${f.dataset.of}" value="${v}" aria-label="${v} out of 5"><span aria-hidden="true">${v}</span></label>`).join('')}</div>`);
+  }
+  function openTrust(provider) {
+    rating = provider;
+    const s = SAFETY[provider], name = PROVIDERS[provider].name, stars = ratingFor(provider), own = myRatings()[cityKey + ':' + provider];
+    $('trust-title').textContent = provider === 'taxi' ? 'Safety in a local taxi' : `Safety with ${name}`;
+    $('trust-body').innerHTML = (stars ? `<p><b>Safety ${stars.safety}/5, comfort ${stars.comfort}/5</b> (${esc(stars.from)})</p>` : '<p class="muted">No ratings yet.</p>') +
+      `<ul class="ticks">${s.features.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` +
+      (s.link ? `<p class="muted small">From <a href="${esc(s.link(city.cc))}" target="_blank" rel="noopener">${esc(s.source)}</a>. It can be different in your country, so check in the app.</p>` : '') +
+      `<p class="small"><b>Before you get in:</b> check that the number plate${provider === 'taxi' ? ' and licence look real' : ', car and driver match the app'}. In danger, call <a href="tel:${EMERGENCY()}">${EMERGENCY()}</a>.</p>`;
+    $('trust-where').textContent = REPORTS_API ? 'Anonymous: only the city, company and stars are kept. Ratings come from riders and are not checked by Farecheck.' : 'Your rating stays on this phone.';
+    $('trust-form').reset();
+    for (const k of ['safety', 'comfort']) if (own) $('trust-form').elements[k].value = own[k];
+    $('trust-error').hidden = true;
+    $('trust').hidden = false;
+    $('trust').scrollTop = 0;
+    $('trust-close').focus({ preventScroll: true });
+  }
+  const EMERGENCY = () => city.cc === 'us' || city.cc === 'mx' ? '911' : '112';
+  const closeTrust = () => { $('trust').hidden = true; rating = null; };
+  $('trust-close').addEventListener('click', closeTrust);
+  $('trust').addEventListener('click', e => { if (e.target === $('trust')) closeTrust(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('trust').hidden) closeTrust(); });
+  $('trust-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const el = $('trust-form').elements, r = { safety: +el.safety.value, comfort: +el.comfort.value };
+    if (!r.safety || !r.comfort) { $('trust-error').hidden = false; return; }
+    const provider = rating, at = cityKey;
+    try { localStorage.setItem(RATINGS, JSON.stringify({ ...myRatings(), [at + ':' + provider]: r })); } catch { }
+    closeTrust(); renderResults();
+    let sent = true;
+    if (REPORTS_API) {
+      try { sent = (await fetch(`${REPORTS_API}/ratings`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ city: at, provider, ...r }) })).ok; } catch { sent = false; }
+      if (sent) { sharedCity = null; loadRatings(); }
+    }
+    toast(!sent ? 'Saved on this phone. It could not be sent right now.' : 'Thanks! Your rating is saved.');
+  });
+
   $('results').addEventListener('click', e => {
+    const tb = e.target.closest('[data-trust]');
+    if (tb) return openTrust(tb.dataset.trust);
     const rb = e.target.closest('.report-link');
     if (rb) return openReport(snapshot(rb.dataset.report));
     const a = e.target.closest('a.go[data-product]');
@@ -597,6 +689,7 @@
   let calib = {}; // productId -> { factor, n, source: 'shared' | 'mine' }
 
   async function loadCalibration() {
+    loadRatings();
     const forCity = cityKey;
     let next = {};
     if (REPORTS_API) {

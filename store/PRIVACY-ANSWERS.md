@@ -9,7 +9,7 @@ Both stores ask what data the app collects. These answers match how Farecheck wo
 | Data type | Collected | Used for | Linked to the user's identity? | Used for tracking? |
 |---|---|---|---|---|
 | Location → Precise Location | Yes | App Functionality | No | No |
-| Other Data → Other Data Types (price reports: the fare a ride app showed, trip length) | Yes | App Functionality, Analytics | No | No |
+| Other Data → Other Data Types (price reports: the fare a ride app showed, trip length; safety and comfort stars) | Yes | App Functionality, Analytics | No | No |
 
 Everything else (contact info, identifiers, usage data, diagnostics, purchases and so on): **Not collected**.
 
@@ -31,7 +31,7 @@ Data types:
 |---|---|---|---|---|---|
 | Location → Precise location | Yes | No* | Yes | Optional (only when the user taps "Use my location") | App functionality |
 | Location → Approximate location | Yes | No* | Yes | Optional | App functionality |
-| App activity → Other user-generated content (price reports) | Yes | No | No | Optional (only if the user sends one) | App functionality, Analytics |
+| App activity → Other user-generated content (price reports, safety and comfort stars) | Yes | No | No | Optional (only if the user sends one) | App functionality, Analytics |
 
 \* Google treats sending data to a service provider that processes it on your behalf (the map service) as not "sharing".
 

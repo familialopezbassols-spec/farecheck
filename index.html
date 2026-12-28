@@ -78,6 +78,7 @@
 
     <p id="hint" class="hint">Tap the map to drop your pickup pin.</p>
     <section id="summary" aria-live="polite"></section>
+    <div id="types" hidden></div>
     <ol id="results"></ol>
 
     <p class="note">Prices are estimates, shown as a range because app prices change with demand. Tap a company to see its exact price in its own app. <span id="independent">Farecheck is independent and isn't connected to any of these companies.</span></p>
@@ -105,6 +106,18 @@
   </form>
 </div>
 
+<div id="trust" class="sheet" hidden>
+  <form id="trust-form" class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="trust-title">
+    <h2 id="trust-title"></h2>
+    <div id="trust-body"></div>
+    <fieldset class="stars" data-of="safety"><legend>How safe did you feel? <span class="muted small">1 is bad, 5 is great</span></legend></fieldset>
+    <fieldset class="stars" data-of="comfort"><legend>How comfortable was it?</legend></fieldset>
+    <p id="trust-where" class="muted small"></p>
+    <p id="trust-error" class="error" role="alert" hidden>Choose stars for both questions first.</p>
+    <div class="actions"><button type="button" id="trust-close">Close</button><button type="submit">Save my rating</button></div>
+  </form>
+</div>
+
 <div id="topup" class="sheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="topup-title">
     <h2 id="topup-title">Top up credits</h2>
@@ -125,6 +138,7 @@
 <script src="js/config.js"></script>
 <script src="js/providers.js"></script>
 <script src="js/regions.js"></script>
+<script src="js/rides.js"></script>
 <script src="js/maps.js"></script>
 <div id="ad" class="sheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="ad-title">

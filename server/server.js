@@ -13,6 +13,8 @@
  * It also collects anonymous "What did it cost?" price reports (set apiBase in js/config.js):
  *   POST /api/reports      { city, product, price, base, km, min, demand, hour, weekday }
  *   GET  /api/calibration?city=madrid  -> { products: { uberx: { factor: 1.12, n: 23 } } }
+ *   POST /api/ratings      { city, provider, safety, comfort }  (1 to 5 stars)
+ *   GET  /api/ratings?city=madrid      -> { providers: { uber: { safety: 4.2, comfort: 3.9, n: 31 } } }
  * Reports are stored in server/data/reports.jsonl (one JSON object per line). They contain no
  * addresses, coordinates, IP addresses or device IDs. For a big launch, move them to a real database.
  */
@@ -61,6 +63,22 @@ function calibration(city) {
     products[id] = { factor: Math.round((xs.length % 2 ? xs[m] : (xs[m - 1] + xs[m]) / 2) * 1000) / 1000, n: xs.length };
   }
   return { city, products, minReports: MIN_REPORTS };
+}
+
+// ---- Safety and comfort ratings ----
+const PROVIDERS = ['uber', 'bolt', 'cabify', 'freenow', 'lyft', 'didi', 'taxi'];
+const RATINGS_FILE = path.join(DATA_DIR, 'ratings.jsonl');
+let ratings = [];
+try { ratings = fs.readFileSync(RATINGS_FILE, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)); } catch { /* no ratings yet */ }
+/** Average stars per company in a city over the last year, once enough riders have rated it. */
+function averages(city) {
+  const since = Date.now() - 365 * 864e5, out = {};
+  for (const provider of PROVIDERS) {
+    const xs = ratings.filter(r => r.city === city && r.provider === provider && r.at >= since);
+    const avg = k => Math.round(xs.reduce((s, r) => s + r[k], 0) / xs.length * 10) / 10;
+    if (xs.length >= MIN_REPORTS) out[provider] = { safety: avg('safety'), comfort: avg('comfort'), n: xs.length };
+  }
+  return out;
 }
 
 // Simple abuse guard: at most 30 reports per hour from one address (kept in memory only, never stored).
@@ -148,6 +166,24 @@ async function handle(req, res) {
     const city = new URL(req.url, 'http://x').searchParams.get('city') || '';
     if (!ID.test(city)) return send(res, 400, { error: 'Unknown city' });
     return send(res, 200, calibration(city));
+  }
+
+  // Safety and comfort stars from riders. Kept: city, company, the two scores and the time.
+  if (req.method === 'POST' && req.url === '/api/ratings') {
+    let r; try { r = await readJson(req); } catch { r = null; }
+    const star = v => Number.isInteger(v) && v >= 1 && v <= 5;
+    if (!r || !ID.test(r.city) || !PROVIDERS.includes(r.provider) || !star(r.safety) || !star(r.comfort)) return send(res, 400, { error: 'Rating not valid' });
+    if (tooMany(`rate ${ipOf(req)} ${r.city} ${r.provider}`, 3)) return send(res, 429, { error: 'Too many ratings, try later' });
+    r = { city: r.city, provider: r.provider, safety: r.safety, comfort: r.comfort, at: Date.now() };
+    ratings.push(r);
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.appendFile(RATINGS_FILE, JSON.stringify(r) + '\n', () => { });
+    return send(res, 200, { ok: true });
+  }
+  if (req.method === 'GET' && req.url.startsWith('/api/ratings')) {
+    const city = new URL(req.url, 'http://x').searchParams.get('city') || '';
+    if (!ID.test(city)) return send(res, 400, { error: 'Unknown city' });
+    return send(res, 200, { city, providers: averages(city), minRatings: MIN_REPORTS });
   }
 
   if (req.method === 'POST' && req.url === '/api/quotes') {

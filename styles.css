@@ -156,3 +156,26 @@ button:disabled{opacity:.5;cursor:default}
 .ad-body{display:grid;gap:8px}
 .ad-body p{margin:0}
 .actions button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* kind of car */
+.types{display:flex;flex-wrap:wrap;gap:5px}
+.types button{min-height:44px;padding:0 9px;border:1px solid var(--rule);border-radius:22px;background:var(--bg);font-weight:600;font-size:13px;cursor:pointer}
+.types button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.type-note{font-size:14px;margin:10px 0 0}
+#results>.notice{list-style:none}
+
+/* safety and reviews */
+.sub .report-link{margin-left:0}
+.sub b{color:var(--ink)}
+#trust-body p{margin:0 0 8px}
+#trust-body a{color:var(--accent);font-weight:600}
+.ticks{margin:0 0 8px;padding-left:20px;display:grid;gap:4px}
+.stars{border:0;margin:4px 0 0;padding:0;min-width:0}
+.stars legend span{font-weight:400}
+.stars legend{font-weight:600;padding:0;margin-bottom:6px}
+.stars div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.stars label{margin:0;position:relative}
+.stars input{position:absolute;inset:0;width:100%;min-height:44px;margin:0;opacity:0;cursor:pointer}
+.stars label span{display:grid;place-items:center;min-height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--field);font-size:16px;font-weight:600;color:var(--ink)}
+.stars input:checked+span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stars input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
