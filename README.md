@@ -32,7 +32,7 @@ Phones don't let one app read another, and Uber's developer terms forbid showing
 ## Kinds of car, safety and reviews
 
 - **Kinds of car** (`js/rides.js`): All cars, Fast, Comfort, Big van and Luxury, above the ride prices. The extra rides are priced as a typical multiple of the company's ordinary car and tagged "Estimate". Not every town has them.
-- **Landmarks** (`js/landmarks.js`): our own small drawing for each city or country, next to its name. A place without one shows its country's.
+- **Landmarks** (`js/landmarks.js`): our own small drawing for each city or country, in front of the country's flag, next to its name. A place without one shows its country's.
 - **Safety and reviews:** each company lists the safety features it describes, with the source. Riders can give 1 to 5 stars for safety and comfort. Without a server, stars stay on the phone. With `reportsApi` set, they go to `POST /api/ratings` and the average shows once a company has 5 ratings in that city. Never add invented ratings: that is illegal in the EU, the UK and the US.
 
 ## Phone apps and app stores

@@ -91,10 +91,41 @@
   };
   const SAME = { pt: 'lisbon', de: 'berlin', fr: 'paris', at: 'vienna', be: 'brussels', ie: 'dublin', pl: 'warsaw', cz: 'prague', hu: 'budapest', gr: 'athens', dk: 'copenhagen', se: 'stockholm', fi: 'helsinki', us: 'newyork' };
 
-  /** The drawing for a CITIES key: { name, svg }. */
+  // ---- flags, 64 x 48. Coats of arms and small stars are left out: the landmark stands in front of them.
+  const box = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+  const stripes = (list, across) => { // colours, or [colour, share]
+    const parts = list.map(q => Array.isArray(q) ? q : [q, 1]), sum = parts.reduce((n, q) => n + q[1], 0), size = across ? 64 : 48;
+    let at = 0;
+    return parts.map(([f, n]) => { const len = size * n / sum, out = across ? box(+at.toFixed(2), 0, +(len + .3).toFixed(2), 48, f) : box(0, +at.toFixed(2), 64, +(len + .3).toFixed(2), f); at += len; return out; }).join('');
+  };
+  const H = (...q) => stripes(q), V = (...q) => stripes(q, true);
+  const cross = (ground, wide, thin) => box(0, 0, 64, 48, ground) + box(17, 0, 11, 48, wide) + box(0, 18.5, 64, 11, wide) + (thin ? box(19.8, 0, 5.4, 48, thin) + box(0, 21.3, 64, 5.4, thin) : '');
+  const shape = (path, f) => `<path d="${path}" fill="${f}"/>`, W = '#ffffff';
+  const FLAGS = {
+    al: H('#da291c'), ad: V('#10069f', '#fedd00', '#d50032'), at: H('#c8102e', W, '#c8102e'), be: V('#1a1a1a', '#fdda24', '#ef3340'),
+    ba: H('#001489') + shape('M16 0h44v48z', '#fecb00'), bg: H(W, '#00966e', '#d62612'), hr: H('#e2231a', W, '#171796'),
+    cy: H(W) + shape('M5 26q2-7 10-6l7-6q9 1 14-1 9 0 14-5l10-4q-5 6-12 9l-2 6 3 5-7 1-6 7-10 3-9-3q-9 1-12-6z', '#d57800'), cz: H(W, '#d7141a') + shape('M0 0l32 24L0 48z', '#11457e'),
+    dk: cross('#c8102e', W), ee: H('#0072ce', '#1a1a1a', W), fi: cross(W, '#002f6c'), fr: V('#0b2f8a', W, '#e1000f'), de: H('#1a1a1a', '#dd0000', '#ffcc00'),
+    gr: stripes([...'101010101'].map(q => q === '1' ? '#0d5eaf' : W)) + box(0, 0, 26.7, 26.7, '#0d5eaf') + box(10.7, 0, 5.3, 26.7, W) + box(0, 10.7, 26.7, 5.3, W),
+    hu: H('#ce2939', W, '#477050'), is: cross('#02529c', W, '#dc1e35'), ie: V('#169b62', W, '#ff883e'), it: V('#008c45', W, '#cd212a'),
+    xk: H('#244aa5') + shape('M18 30l6-10 10-6 12 14-8 6-4 8z', '#d0a650'), lv: H(['#9e1b34', 2], W, ['#9e1b34', 2]), li: H('#002b7f', '#ce1126'), lt: H('#fdb913', '#006a44', '#c1272d'),
+    lu: H('#ef3340', W, '#00a3e0'), mt: V(W, '#cf142b'), md: V('#0046ae', '#ffd200', '#cc092f'), mc: H('#ce1126', W),
+    me: H('#d4af37') + box(4, 4, 56, 40, '#c40308'), nl: H('#ae1c28', W, '#21468b'),
+    mk: H('#d20000') + shape('M0 0h12l20 24zM64 0H52L32 24zM0 48h12l20-24zM64 48H52L32 24zM26 0h12l-6 24zM26 48h12l-6-24zM0 18v12l32-6zM64 18v12l-32-6z', '#ffe600'),
+    no: cross('#ba0c2f', W, '#00205b'), pl: H(W, '#dc143c'), pt: V(['#046a38', 2], ['#da291c', 3]), ro: V('#002b7f', '#fcd116', '#ce1126'), sm: H(W, '#5eb6e4'),
+    rs: H('#c6363c', '#0c4076', W), sk: H(W, '#0b4ea2', '#ee1c25'), si: H(W, '#005da4', '#ed1c24'), es: H('#aa151b', ['#f1bf00', 2], '#aa151b'), se: cross('#006aa7', '#fecc02'),
+    ch: H('#da291c') + box(27, 9, 10, 30, W) + box(17, 19, 30, 10, W), ua: H('#0057b7', '#ffd700'), mx: V('#006341', W, '#ce1126'),
+    gb: H('#012169') + '<path d="M0 0l64 48M64 0 0 48" stroke="#fff" stroke-width="10"/><path d="M0 0l64 48M64 0 0 48" stroke="#c8102e" stroke-width="4"/>' + box(24, 0, 16, 48, W) + box(0, 16, 64, 16, W) + box(27.2, 0, 9.6, 48, '#c8102e') + box(0, 19.2, 64, 9.6, '#c8102e'),
+    us: stripes([...'1010101010101'].map(q => q === '1' ? '#b31942' : W)) + box(0, 0, 30, 25.85, '#0a3161') + `<g fill="#fff">${row(4, 4.5, 7, x => row(4, 4, 6, y => c(x, y, 1.1)))}</g>`
+  };
+
+  /** The drawing for a CITIES key, in front of its country's flag: { name, svg }. */
   window.landmarkFor = key => {
     const cc = CITIES[key]?.cc, [name, art] = ART[key] || ART[SAME[key]] || ART[cc] || ART[SAME[cc]];
-    return { name, svg: `<svg viewBox="0 0 48 48" aria-hidden="true" fill="#fff">${art}</svg>` };
+    // The same drawing goes underneath in dark and a little thicker, so white shows up on any flag.
+    return { name, svg: `<svg viewBox="0 0 64 48" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${FLAGS[cc] || ''}<g transform="translate(10.6 4.300) scale(.89)" fill="#fff"><g class="edge">${art}</g>${art}</g></svg>` };
   };
-  window.LANDMARKS = ART;
+  /** A flag emoji for the list of places. */
+  window.flagOf = cc => String.fromCodePoint(...[...cc.toUpperCase()].map(l => 127397 + l.charCodeAt(0)));
+  Object.assign(window, { LANDMARKS: ART, FLAGS });
 }

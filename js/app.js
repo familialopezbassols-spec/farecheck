@@ -103,7 +103,7 @@
     return a.region.key;
   }
   // The place's famous landmark, next to its name
-  function showLandmark() { const l = landmarkFor(cityKey); $('landmark').innerHTML = l.svg; $('landmark').title = l.name; }
+  function showLandmark() { const l = landmarkFor(cityKey); $('landmark').innerHTML = l.svg; $('landmark').title = l.name; $('place-name').textContent = city.name; }
   function setRegion(key) {
     if (key === cityKey) return;
     cityKey = key; city = CITIES[key];
@@ -239,7 +239,7 @@
 
   const citySel = $('city');
   const byName = (a, b) => a[1].name.localeCompare(b[1].name);
-  const options = list => list.sort(byName).map(([k, c]) => `<option value="${k}">${esc(c.name)}</option>`).join('');
+  const options = list => list.sort(byName).map(([k, c]) => `<option value="${k}">${flagOf(c.cc)} ${esc(c.name)}</option>`).join('');
   const all = Object.entries(CITIES);
   citySel.innerHTML =
     `<optgroup label="Cities in Europe">${options(all.filter(([, c]) => !c.country && c.cc !== 'us' && c.cc !== 'mx'))}</optgroup>
