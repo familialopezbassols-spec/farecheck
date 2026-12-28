@@ -485,18 +485,29 @@
     transit: svg('<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10.5h14M8 20l1.5-3M16 20l-1.5-3"/><circle cx="8.5" cy="13.8" r=".6" fill="currentColor"/><circle cx="15.5" cy="13.8" r=".6" fill="currentColor"/>'),
     scooter: svg('<circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 18h9l2.5-11H20M15 7h2.5"/>'),
     bike: svg('<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M12 16l3-7M8.5 6H11"/>'),
+    rent: svg('<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-6h5l3 6M12 17l3-6M8.5 10H11"/><rect x="2.5" y="2.5" width="8" height="4.5" rx="1.2"/>'),
     walk: svg('<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M12 15l-1.2-5.5L15 11l3 1M10.8 9.5 8 12.5"/>')
   };
   const dur = m => { const t = Math.max(1, Math.round(m)); return t < 60 ? `${t} min` : `${Math.floor(t / 60)} h ${String(t % 60).padStart(2, '0')}`; };
   const bounds = f => { const s = currencyInfo(city.currency).step; return [Math.floor(f.low / s) * s, Math.ceil(f.high / s) * s]; };
   const range = f => { const [lo, hi] = bounds(f); return lo === hi ? money(lo) : `${money(lo)}–${money(hi)}`; };
 
+  const rentPrice = o => o.price === 0 ? 'Free' : (o.est ? '~' : '') + money(o.price, Number.isInteger(o.price) ? 0 : 2);
+  const KINDS = { bike: 'Bike', ebike: 'Electric bike', scooter: 'Scooter' };
+  function rentList(rent) {
+    return `<h2 class="section">Rental bikes ${rent.scooters ? 'and scooters ' : ''}in ${esc(city.name)}</h2><ul class="rents">${rent.rows.map(o => {
+      const tag = o === rent.best && rent.verdict ? `<em>${rent.verdict}</em>` : o.closed ? '<em class="off">Closed for winter</em>' : o.members ? `<em class="off">${esc(o.members)}</em>` : o.area ? `<em class="off">${esc(o.area)}</em>` : '';
+      const price = o.price !== null ? rentPrice(o) + (o.pass ? '<small>day pass</small>' : '') : `<small>${o.tooLong ? 'Too long for one ride' : o.members ? '' : 'Price on their site'}</small>`;
+      return `<li>${ICONS[o.kind === 'scooter' ? 'scooter' : 'bike']}<span class="rn"><b>${esc(o.name)}</b>${tag}<small>${esc(KINDS[o.kind])}${o.note ? '. ' + esc(o.note) : ''}</small></span><span class="rp">${price}</span>${
+        o.link ? `<a href="${esc(o.link)}" target="_blank" rel="noopener">Open<span class="sr"> ${esc(o.name)}</span></a>` : ''}</li>`;
+    }).join('')}</ul><p class="muted small">${rent.scooterNote ? esc(rent.scooterNote) + ' ' : ''}Prices are for this trip. The ones with ~ are estimates. Most companies ask you to be 18.</p>`;
+  }
+
   function modeList(best, lock) {
-    const m = state.modes, tr = city.transit, mm = city.micromobility;
+    const m = state.modes, tr = city.transit, rent = rentalsFor(cityKey, m.bike.min), rb = rent.best;
     const tFare = m.transit.fare && m.transit.fare.currency === city.currency ? m.transit.fare.amount : tr.fare(m.transit.km);
     const farTransit = !m.transit.fare && m.transit.km > 45; // past a city ticket: regional trains cost more
     const tPrice = farTransit ? 'Varies' : tFare === 0 ? 'Free' : (m.transit.fare || tr.rates === 'official' ? '' : '~') + money(tFare, 2);
-    const scoot = mm.unlock + mm.perMin * m.bike.min;
     return [
       { id: 'ride', name: 'Taxi or ride', r: m.drive, color: '#0b5d63', low: best.f.low,
         price: lock ? '1 credit' : best.f.fixed ? money(best.f.low) : best.f.live && best.f.low === best.f.high ? money(best.f.low, 2) : range(best.f),
@@ -505,11 +516,19 @@
         detail: [m.transit.lines?.length ? `Lines: ${m.transit.lines.join(', ')}.` : '',
           m.transit.estimate ? 'Journey time is an estimate (walk to the stop, wait, ride); add a Google Maps key for real timetables.' : '',
           m.transit.fare ? 'Fare from Google.' : farTransit ? 'A trip this long needs a regional train or bus. Check the local company for the price.' : tr.note].filter(Boolean).join(' ') },
-      { id: 'scooter', name: 'Scooter or e\u2011bike', r: m.bike, color: '#c2410c', low: scoot, price: money(scoot, 2),
-        detail: `Shared scooter or e-bike at about ${money(mm.unlock, 2)} to unlock plus ${money(mm.perMin, 2)} a minute (sample rate; varies by company). Uses the cycling route.` },
+      { id: 'rent', name: rb?.kind === 'scooter' ? 'Rental scooter' : 'Rental bike', icon: rb?.kind === 'scooter' ? 'scooter' : 'rent', r: m.bike, color: '#c2410c', low: rb ? rb.price : Infinity,
+        price: rb ? rentPrice(rb) : 'See list', rent,
+        detail: `${rent.tie ? 'Several companies cost about the same. ' : rent.verdict ? `${rent.verdict}: ${rb.name}${rb.pass ? ', with a day pass' : ''}. ` : ''}${dist(m.bike.km)} on a cycling route.` },
       { id: 'bike', name: 'Own bike', r: m.bike, color: '#2a7d3f', low: 0, price: 'Free', detail: `${dist(m.bike.km)} on a cycling route.` },
       { id: 'walk', name: 'Walk', r: m.walk, color: '#6b7280', dashed: true, low: 0, price: 'Free', detail: `${dist(m.walk.km)} on foot.` }
     ];
+  }
+
+  // What cycling is like here, and what there is to rent, whichever card is open.
+  function bikeTip({ rent, r }, sel) {
+    if (r.km > 25 || !(rent.known || rent.noScooters)) return '';
+    const text = [rent.known, rent.noScooters && !sel.rent ? rent.scooterNote : ''].filter(Boolean).join(' ');
+    return text ? `<div class="bike-tip">${ICONS.bike}<p>${esc(text)}${sel.rent ? '' : ' <button type="button" class="report-link" data-mode="rent">See rental bikes</button>'}</p></div>` : '';
   }
 
   const m150 = () => state.trip.km > 150;
@@ -523,16 +542,16 @@
       `<h2 class="section">Ways to get there</h2>
       <div class="modes" role="tablist" aria-label="Ways to travel">${list.map(x => `
         <button type="button" role="tab" class="mode${x === sel ? ' on' : ''}" data-mode="${x.id}" aria-selected="${x === sel}" style="--c:${x.color}">
-          ${ICONS[x.id]}<b>${dur(x.r.min)}</b><span class="mp">${esc(x.price)}</span><span class="mn">${esc(x.name)}</span>${x === fastest ? '<em>Fastest</em>' : ''}
+          ${ICONS[x.icon || x.id]}<b>${dur(x.r.min)}</b><span class="mp">${esc(x.price)}</span><span class="mn">${esc(x.name)}</span>${x === fastest ? '<em>Fastest</em>' : ''}
         </button>`).join('')}</div>
-      <p class="mode-detail"><b>${esc(sel.name)}: ${esc(dur(sel.r.min))}, ${esc(sel.price)}.</b> ${esc(sel.detail)}</p>` +
+      <p class="mode-detail"><b>${esc(sel.name)}: ${esc(dur(sel.r.min))}, ${esc(sel.price)}.</b> ${esc(sel.detail)}</p>` + (sel.rent ? rentList(sel.rent) : '') + bikeTip(list.find(x => x.rent), sel) +
       (sel.r.exact || sel.r.estimate ? '' : '<p class="warn">Route service unavailable, so this distance is estimated from a straight line.</p>') +
       `<div class="place-head"><span class="landmark">${landmarkFor(cityKey).svg}</span><div><h2 class="section">Rides in ${esc(city.name)}</h2><p class="muted">${esc(landmarkFor(cityKey).name)}</p></div></div>` +
       (m150() ? '<p class="warn">This is a long trip. Many drivers and apps won\u2019t take it, or will agree a price first.</p>' : '');
   }
 
   $('summary').addEventListener('click', e => {
-    const b = e.target.closest('.mode');
+    const b = e.target.closest('[data-mode]');
     if (!b) return;
     state.mode = b.dataset.mode;
     renderResults();
@@ -650,7 +669,7 @@
     const canAsk = !lock && rows.some(({ p, f }) => p.provider !== 'taxi' && !f.fixed);
     const { drive, ...others } = state.modes;
     const quick = Object.entries(others).sort((a, b) => a[1].min - b[1].min)[0];
-    const names = { transit: 'public transport', bike: 'a bike or scooter', walk: 'walking' };
+    const names = { transit: 'public transport', bike: rentalsFor(cityKey, state.modes.bike.min).scooters ? 'a bike or scooter' : 'a bike', walk: 'walking' };
     const tip = rideType === 'fast' && quick[1].min < drive.min ? ` For this trip, ${names[quick[0]]} looks quicker than any car: ${dur(quick[1].min)}.` : '';
     $('types').hidden = false;
     $('types').innerHTML = `<div class="types" role="group" aria-label="Kind of car">${Object.entries(RIDE_TYPES).map(([id, t]) =>

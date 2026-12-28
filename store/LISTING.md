@@ -33,7 +33,7 @@ taxi,ride,fare,compare,price,cab,metro,transport,airport,europe,usa,bike,scooter
 
 Where are you going, and what's the cheapest way to get there?
 
-Farecheck shows every way to make your trip, with the price of each: taxi, ride apps, metro or bus, shared scooter, your own bike, or on foot. Put in where you are and where you're going, and compare them all on one screen.
+Farecheck shows every way to make your trip, with the price of each: taxi, ride apps, metro or bus, rental bike or scooter, your own bike, or on foot. Put in where you are and where you're going, and compare them all on one screen.
 
 COMPARE RIDE PRICES
 • See estimated prices from Uber, Bolt, Lyft, DiDi, Cabify, FREENOW and local taxis side by side, cheapest first. Farecheck shows the apps that run in the country you're in.

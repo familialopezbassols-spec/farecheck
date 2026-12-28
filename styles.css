@@ -323,3 +323,17 @@ summary::-webkit-details-marker{display:none}
 .place-head .section{margin:0;font-size:22px}
 .place-head p{font-size:14px;line-height:1.3}
 @media (max-width:360px){.place .landmark{width:48px}.top .place select{padding-left:56px}#place-name{left:56px;font-size:15px}}
+/* Rental bikes and scooters */
+.rents{list-style:none;margin:8px 0;padding:0;border-top:1px solid var(--rule)}
+.rents li{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.rents svg{color:var(--soft)}
+.rents .rn small,.rents .rp small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+.rents .rn{min-width:0}
+.rents em{font-style:normal;font-size:11px;font-weight:600;background:var(--deep);color:#fff;border-radius:5px;padding:1px 6px;margin:0 0 0 6px;display:inline-block}
+.rents em.off{background:var(--field);color:var(--soft)}
+.rents .rp{font-family:var(--num);font-size:19px;font-weight:700;text-align:right;max-width:84px}
+.rents .rp small{font-family:Barlow,system-ui,sans-serif}
+.rents a{display:grid;place-items:center;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;color:var(--accent);font-weight:600;text-decoration:none}
+.bike-tip{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--field);font-size:14px}
+.bike-tip svg{color:light-dark(#2a7d3f,#7ed492)}
+.bike-tip p{margin:0}

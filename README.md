@@ -123,7 +123,7 @@ Who to ask:
 
 ## Ways to get there
 
-Above the ride prices, five cards compare every way of making the trip: **taxi or ride** (cheapest ride), **metro or bus**, **scooter or e-bike**, **own bike** and **walk**. Each shows time and price, and "Fastest" marks the quickest. Tapping a card draws that route on the map.
+Above the ride prices, five cards compare every way of making the trip: **taxi or ride** (cheapest ride), **metro or bus**, **rental bike or scooter** (the cheapest one really on offer in that city, from `js/bikes.js`), **own bike** and **walk**. Each shows time and price, and "Fastest" marks the quickest. Tapping a card draws that route on the map.
 
 | Way | Route and time | Price |
 |---|---|---|
