@@ -25,7 +25,7 @@ You need a **Mac** for iOS. Android can be built on Mac, Windows or Linux.
 1. Install **Node.js 24 or newer**: https://nodejs.org
 2. **For iOS:** install **Xcode** from the Mac App Store, open it once, and accept the licence.
 3. **For Android:** install **Android Studio**: https://developer.android.com/studio. Open it once and let it download the SDK.
-4. In a terminal, in the `taxi-compare` folder:
+4. In a terminal, in the `farecheck` folder:
    ```
    npm install
    npm run sync

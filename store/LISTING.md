@@ -36,10 +36,15 @@ Where are you going, and what's the cheapest way to get there?
 Farecheck shows every way to make your trip, with the price of each: taxi, ride apps, metro or bus, shared scooter, your own bike, or on foot. Put in where you are and where you're going, and compare them all on one screen.
 
 COMPARE RIDE PRICES
-• See estimated prices from Uber, Bolt, Lyft, Cabify, FREENOW and local taxis side by side, cheapest first. Farecheck shows the apps that run in the country you're in.
+• See estimated prices from Uber, Bolt, Lyft, DiDi, Cabify, FREENOW and local taxis side by side, cheapest first. Farecheck shows the apps that run in the country you're in.
 • Prices are shown as a range, because ride apps change their prices with demand. Tell Farecheck when it's busy and the estimates adjust.
 • In many big cities, taxi fares use the published city tariff. Everywhere else you see an estimate, clearly marked.
 • Airport flat fares are built in for cities such as Madrid, Paris, Rome and New York.
+• Choose the car: comfort, big van, luxury or a fast pickup. Sort by price, comfort or size.
+• Get the real prices: Farecheck opens each app for your trip. Type in the price you see, and it puts them in order.
+
+SAFETY
+• See the safety features each company describes, and give your own stars for safety and comfort.
 
 EVERY WAY TO GET THERE
 • Metro or bus: journey time and single-ticket price.
@@ -60,9 +65,9 @@ PRIVATE BY DESIGN
 • Saved places stay on your phone.
 • Your location is used only to set your pickup point.
 
-Farecheck isn't affiliated with Uber, Bolt, Lyft, Cabify, FREENOW or any transport operator. Prices are estimates. The final price is the one shown in each company's app.
+Farecheck isn't affiliated with Uber, Bolt, Lyft, DiDi, Cabify, FREENOW or any transport operator. Prices are estimates. The final price is the one shown in each company's app.
 
-Works across Europe (except Russia, Belarus and Turkey) and in the United States.
+Works across Europe (except Russia, Belarus and Turkey), the United States and Mexico.
 
 **What's new (first version)**
 First release: compare ride, taxi, public transport, bike and walking prices across Europe, the United States and Mexico.
