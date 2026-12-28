@@ -102,10 +102,13 @@
     if (seq === routeSeq && a.region.key) setRegion(a.region.key);
     return a.region.key;
   }
+  // The place's famous landmark, next to its name
+  function showLandmark() { const l = landmarkFor(cityKey); $('landmark').innerHTML = l.svg; $('landmark').title = l.name; }
   function setRegion(key) {
     if (key === cityKey) return;
     cityKey = key; city = CITIES[key];
     $('city').value = key;
+    showLandmark();
     try { localStorage.setItem('farecheck.city', key); } catch { }
     calib = {};
     fillCompanies();
@@ -244,6 +247,7 @@
      <optgroup label="Cities in Mexico">${options(all.filter(([, c]) => !c.country && c.cc === 'mx'))}</optgroup>
      <optgroup label="Anywhere else in…">${options(all.filter(([, c]) => c.country))}</optgroup>`;
   citySel.value = cityKey;
+  showLandmark();
   citySel.addEventListener('change', () => {
     setPoint('pickup', null, false); setPoint('dropoff', null);
     setRegion(citySel.value);
@@ -523,7 +527,7 @@
         </button>`).join('')}</div>
       <p class="mode-detail"><b>${esc(sel.name)}: ${esc(dur(sel.r.min))}, ${esc(sel.price)}.</b> ${esc(sel.detail)}</p>` +
       (sel.r.exact || sel.r.estimate ? '' : '<p class="warn">Route service unavailable, so this distance is estimated from a straight line.</p>') +
-      `<h2 class="section">Rides in ${esc(city.name)}</h2>` +
+      `<div class="place-head"><span class="landmark">${landmarkFor(cityKey).svg}</span><div><h2 class="section">Rides in ${esc(city.name)}</h2><p class="muted">${esc(landmarkFor(cityKey).name)}</p></div></div>` +
       (m150() ? '<p class="warn">This is a long trip. Many drivers and apps won\u2019t take it, or will agree a price first.</p>' : '');
   }
 

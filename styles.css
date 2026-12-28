@@ -305,3 +305,14 @@ summary::-webkit-details-marker{display:none}
 .mode{align-content:start}
 @media (max-width:800px){.types{gap:5px}.types button{padding:0 9px}}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mode svg{filter:brightness(1.8)}}
+
+/* landmarks */
+.landmark{--b:#0c4a50;display:block;flex:none;width:56px;height:56px;border-radius:16px;background:var(--b)}
+.landmark svg{display:block;width:100%;height:100%}
+.place{position:relative;flex:0 1 auto}
+.top .place select{width:100%;padding-left:50px}
+.place .landmark{position:absolute;left:4px;top:4px;width:36px;height:36px;border-radius:50%;overflow:hidden;pointer-events:none}
+.place-head{display:flex;align-items:center;gap:12px;margin:28px 0 12px}
+.place-head .section{margin:0;font-size:22px}
+.place-head p{font-size:14px;line-height:1.3}
+.place .landmark svg{transform:scale(.8)}
