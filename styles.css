@@ -179,3 +179,13 @@ button:disabled{opacity:.5;cursor:default}
 .stars label span{display:grid;place-items:center;min-height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--field);font-size:16px;font-weight:600;color:var(--ink)}
 .stars input:checked+span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .stars input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+
+/* search and sort */
+#search,.open-app,.real button{min-height:52px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:17px;cursor:pointer}
+.open-app{display:grid;place-items:center;text-decoration:none}
+.sorts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+.sorts button{min-height:44px;border:1px solid var(--rule);border-radius:12px;background:var(--bg);font-weight:600;font-size:14px;cursor:pointer}
+.sorts button[data-sort=price]{grid-column:1/-1;min-height:60px;font-size:22px;font-weight:800}
+.sorts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.real{display:grid;gap:6px;margin-top:14px}
+#more{width:100%;margin-top:12px}

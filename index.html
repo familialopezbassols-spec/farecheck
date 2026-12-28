@@ -67,6 +67,11 @@
         </select>
       </div>
 
+      <div class="field inline">
+        <label for="company">Search in</label>
+        <select id="company"></select>
+      </div>
+
       <div class="field inline" hidden>
         <label for="mapsrc">Map data</label>
         <select id="mapsrc">
@@ -74,6 +79,8 @@
           <option value="osm">OpenStreetMap</option>
         </select>
       </div>
+
+      <button type="submit" id="search">Search all apps</button>
     </form>
 
     <p id="hint" class="hint">Tap the map to drop your pickup pin.</p>
@@ -93,6 +100,7 @@
   <form id="report-form" class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="report-title" novalidate>
     <h2 id="report-title">What price did the app show you?</h2>
     <p id="report-trip" class="muted"></p>
+    <a id="report-open" class="open-app" target="_blank" rel="noopener" hidden></a>
     <label for="report-product">Ride type</label>
     <select id="report-product"></select>
     <label for="report-price">Price shown</label>

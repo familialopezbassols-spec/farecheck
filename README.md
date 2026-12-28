@@ -25,9 +25,13 @@ Reports are anonymous: city, ride type, distance, minutes, price, demand level, 
 
 To see what people have reported: `GET /api/calibration?city=madrid`.
 
+## Real prices from the ride apps
+
+Phones don't let one app read another, and Uber's developer terms forbid showing its data next to competitors. So "Get the real prices" opens each company's app in turn with the trip, the rider types the price it shows, and the list is ranked by those prices. They count for that trip only, and also feed the price reports above. "Search in" limits everything to one company. Booking and payment always happen in the ride app.
+
 ## Kinds of car, safety and reviews
 
-- **Kinds of car** (`js/rides.js`): Cheapest, Fast, Comfort, Big van and Luxury, above the ride prices. The extra rides are priced as a typical multiple of the company's ordinary car and tagged "Estimate". Not every town has them.
+- **Kinds of car** (`js/rides.js`): All cars, Fast, Comfort, Big van and Luxury, above the ride prices. The extra rides are priced as a typical multiple of the company's ordinary car and tagged "Estimate". Not every town has them.
 - **Safety and reviews:** each company lists the safety features it describes, with the source. Riders can give 1 to 5 stars for safety and comfort. Without a server, stars stay on the phone. With `reportsApi` set, they go to `POST /api/ratings` and the average shows once a company has 5 ratings in that city. Never add invented ratings: that is illegal in the EU, the UK and the US.
 
 ## Phone apps and app stores

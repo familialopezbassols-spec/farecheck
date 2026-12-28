@@ -9,7 +9,7 @@
  *    stars come from riders and nobody else.
  */
 window.RIDE_TYPES = {
-  cheap:   { name: 'Cheapest', note: 'Ordinary cars for up to 4 people, cheapest first.' },
+  all:     { name: 'All cars', note: '' },
   fast:    { name: 'Fast', note: 'Every car uses the same roads, so what changes is how long you wait. Farecheck can\u2019t see waiting times yet: compare the minutes in two apps before you book.' },
   comfort: { name: 'Comfort', note: 'Newer cars with more legroom. They usually cost about 20% more.' },
   van:     { name: 'Big van', note: 'For 5 or 6 people, or lots of luggage. Check the number of seats in the app before you book.' },
@@ -48,8 +48,11 @@ window.RIDE_TYPES = {
       else if (p.id === 'taxi' || p.id === 'freenowtaxi') add('van', p.id + 'van', p.provider === 'taxi' ? 'Large local taxi' : 'FREENOW large taxi', 1.2);
     }
   }
-  /** The rides to show for a choice. "fast" is the quick-pickup rides plus every ordinary car. */
-  window.ridesOfType = (city, type) => city.products.filter(p => (p.type || 'cheap') === type || (type === 'fast' && !p.type));
+  /** The rides to show for a choice. "fast" is the quick-pickup rides plus every ordinary car; "all" leaves those out, as they are the same cars. */
+  window.ridesOfType = (city, type) => city.products.filter(p => type === 'all' ? p.type !== 'fast' : p.type === type || (type === 'fast' && !p.type));
+  window.seatsOf = p => p.type === 'van' ? 6 : 4;
+  // For "sort by comfort": the kind of car first, riders' stars second.
+  window.comfortOf = p => ({ luxury: 3, comfort: 2, van: 1 })[p.type] || 0;
 }
 
 window.SAFETY = {
