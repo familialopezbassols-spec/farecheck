@@ -6,7 +6,7 @@
  *   createMap(element, [lat, lng], zoom) -> view with setView, onClick, setMarker,
  *                                           removeMarker, drawRoute, clearRoute, center
  *   search(text, { center, near, signal }) -> [{ main, rest, label, lat, lng, cc } | { ..., resolve() }]
- *                                             anywhere in Europe and the US; `near` favours places around `center`
+ *                                             anywhere in Europe, the US and Mexico; `near` favours places around `center`
  *   reverse(lat, lng)                      -> { label, cc } or null (cc: country code)
  *   route(a, b, mode)                      -> { km, min, coords: [[lat, lng]...], traffic, fare?, lines? }
  *                                             mode: 'drive' | 'walk' | 'bike' | 'transit'

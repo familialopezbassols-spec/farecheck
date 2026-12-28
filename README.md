@@ -1,6 +1,6 @@
 # Farecheck: compare ride prices
 
-A web app that compares ride prices for one trip across Uber, Bolt, Lyft, Cabify, FREENOW and local taxis, anywhere in Europe (except Russia, Belarus and Turkey) and the United States. It also shows the time and cost of the same trip by public transport, shared scooter or e-bike, your own bike, and on foot.
+A web app that compares ride prices for one trip across Uber, Bolt, Lyft, DiDi, Cabify, FREENOW and local taxis, anywhere in Europe (except Russia, Belarus and Turkey), the United States and Mexico. It also shows the time and cost of the same trip by public transport, shared scooter or e-bike, your own bike, and on foot.
 
 1. The rider sets an exact pickup and destination: search an address, tap the map, use their location, drag the pins, or pick a saved or recent place.
 2. The app gets the real driving route (distance and time) and estimates each company's fare, shown as a price range. A fixed fare is used where one applies (Madrid airport €33). A live price is used when a company's API is connected.

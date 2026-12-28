@@ -1,5 +1,5 @@
 /*
- * Every country and city beyond the three in providers.js: all of Europe and the United States.
+ * Every country and city beyond the three in providers.js: all of Europe, the United States and Mexico.
  *
  *  - COUNTRIES has one row per country. It becomes an "Anywhere else in <country>" entry, used
  *    for any pickup that isn't near a listed city.
@@ -9,7 +9,7 @@
  *
  * What is real: taxi rates marked official:true come from a published tariff, named in `source`.
  * Everything else is a rough estimate and is tagged so in the app: country taxi rates are typical
- * levels, and Uber, Bolt and Lyft don't publish rate cards, so theirs are derived from the local
+ * levels, and Uber, Bolt, Lyft and DiDi don't publish rate cards, so theirs are derived from the local
  * taxi rate (see APP_LEVEL). Rider price reports then correct them.
  */
 {
@@ -18,7 +18,7 @@
   const CURRENCIES = {
     EUR: [1, 1, 2], USD: [1.17, 1, 2], GBP: [.87, 1, 2], CHF: [.93, 1, 2], PLN: [4.25, 1, 2], RON: [5.1, 1, 2], BAM: [1.96, 1, 2],
     SEK: [11, 5, 0], NOK: [11.7, 5, 0], DKK: [7.46, 5, 0], CZK: [24.3, 5, 0], MDL: [19.7, 5, 0], UAH: [49, 5, 0],
-    MKD: [61.5, 10, 0], ALL: [97, 10, 0], RSD: [117, 10, 0], ISK: [142, 100, 0], HUF: [385, 50, 0]
+    MKD: [61.5, 10, 0], ALL: [97, 10, 0], RSD: [117, 10, 0], ISK: [142, 100, 0], HUF: [385, 50, 0], MXN: [21, 5, 0]
   };
   window.currencyInfo = c => { const [perEuro, step, dp] = CURRENCIES[c] || [1, 1, 2]; return { perEuro, step, dp }; };
 
@@ -32,7 +32,8 @@
   const NL = from2027({ base: 4.31, perKm: 3.17, perMin: .52 }, { base: 4.50, perKm: 3.31, perMin: .55 })();
 
   // code: [name, currency, time zone, [lat, lng, zoom], [taxi start, per km, per min], ticket, apps, options]
-  // apps: u Uber, b Bolt, f FREENOW, l Lyft. FREENOW is only shown in listed cities.
+  // apps: u Uber, b Bolt, f FREENOW, l Lyft, d DiDi. FREENOW is only shown in listed cities.
+  // appRates: ride-app rates of their own, where the local taxi price says little about them.
   // taxiApps: Uber/Bolt there mostly send ordinary taxis, so their price follows the meter.
   const COUNTRIES = {
     al: ['Albania', 'ALL', 'Europe/Tirane', [41.15, 20.1, 7], [300, 100, 5], 40, ''],
@@ -84,7 +85,11 @@
     ua: ['Ukraine', 'UAH', 'Europe/Kyiv', [49, 31.2, 6], [100, 20, 2], 15, 'ub'],
     gb: ['United Kingdom', 'GBP', 'Europe/London', [54, -2.5, 5], [3.5, 1.6, .12], 2.5, 'ub', { units: 'mi' }],
     // The US spans several time zones, so it has none here: the phone's own clock is used.
-    us: ['United States', 'USD', null, [39.5, -97, 4], [3.25, 1.75, .11], 2, 'ul', { units: 'mi' }]
+    us: ['United States', 'USD', null, [39.5, -97, 4], [3.25, 1.75, .11], 2, 'ul', { units: 'mi' }],
+    // Several time zones too. Street taxis are cheaper than the apps here. Published figures for the apps disagree, so these sit in between.
+    mx: ['Mexico', 'MXN', null, [23.8, -102.3, 5], [15, 8, .5], 12, 'ud', {
+      appRates: { uber: { base: 15, perKm: 4.8, perMin: 1.6, minimum: 38 }, didi: { base: 14, perKm: 4.4, perMin: 1.5, minimum: 35 } },
+      source: 'Mexico: taxi prices are a rough guess for the whole country. Many taxis have no meter, so agree the price before you get in.' }]
   };
   const ALIAS = { va: 'it', gi: 'gb', im: 'gb', je: 'gb', gg: 'gb', fo: 'dk', ax: 'fi', sj: 'no', pr: 'us', vi: 'us' };
 
@@ -191,7 +196,13 @@
       source: 'Washington DC taxi: rates since August 2024 ($4.00 for the first eighth of a mile, $2.56 a mile, waiting $25/h). Tip is extra.' },
     miami: { cc: 'us', name: 'Miami', center: [25.7617, -80.1918], radius: 35, tz: 'America/New_York', official: true, ticket: 2.25,
       taxi: { base: 2.10, steps: [[KM_PER_MILE, mile(5.10)], [Infinity, mile(3.30)]], perMin: waiting(24), minimum: 2.95 },
-      source: 'Miami taxi: Miami-Dade County maximum rates ($2.95 for the first sixth of a mile, then $5.10 a mile up to one mile and $3.30 after). Airport fee and tip are extra.' }
+      source: 'Miami taxi: Miami-Dade County maximum rates ($2.95 for the first sixth of a mile, then $5.10 a mile up to one mile and $3.30 after). Airport fee and tip are extra.' },
+    mexicocity: { cc: 'mx', name: 'Mexico City', center: [19.4326, -99.1332], radius: 32, tz: 'America/Mexico_City', official: true, ticket: 5, ticketOfficial: 'Metro, 5 pesos a ride in 2026. Metrob\u00fas is 6 pesos.',
+      taxi: { base: 8.74, perKm: 4.28, perMin: waiting(85.6), night: { base: 10.48, perKm: 5.12, perMin: waiting(102.4) } },
+      isNight: d => d.getHours() >= 22 || d.getHours() < 6,
+      source: 'Mexico City taxi: official street taxi tariff in 2026 (8.74 pesos start, 1.07 per 250 m or 45 seconds; more at night). Taxis from a rank (sitio) or called by phone cost more, and airport taxis sell fixed-price tickets.' },
+    guadalajara: { cc: 'mx', name: 'Guadalajara', center: [20.6767, -103.3475], radius: 25, tz: 'America/Mexico_City', ticket: 14, ticketOfficial: 'Bus or light rail, 14 pesos since April 2026. Less with some cards.' },
+    monterrey: { cc: 'mx', name: 'Monterrey', center: [25.6714, -100.3095], radius: 28, tz: 'America/Monterrey' }
   };
 
   const scale = (t, k) => ({ base: t.base * k, perKm: (t.perKm || 0) * k, perMin: t.perMin * k, ...(t.steps && { steps: t.steps.map(([km, r]) => [km, r * k]) }) });
@@ -213,7 +224,9 @@
       ? { id: 'freenowtaxi', provider: 'freenow', name: 'FREENOW Taxi', rates, taxi: true, surge: false, ...taxi }
       : { id: 'taxi', provider: 'taxi', name: 'Local taxi', rates, taxi: true, surge: false, ...taxi }];
     const app = (provider, id, label) => {
-      if (o.taxiApps) products.push({ ...products[0], id: provider + 'taxi', provider, name: label + ' Taxi', rates: 'sample' });
+      const set = (a.appRates || o.appRates || {})[provider];
+      if (set) products.push({ id, provider, name: label, rates: 'sample', surge: true, booking: 0, ...set });
+      else if (o.taxiApps) products.push({ ...products[0], id: provider + 'taxi', provider, name: label + ' Taxi', rates: 'sample' });
       else {
         const k = (a.level || {})[provider] || APP_LEVEL[provider], t = scale(taxi, k);
         const first = taxi.steps ? taxi.steps[0][1] : taxi.perKm;
@@ -223,6 +236,7 @@
     if (apps.includes('u')) app('uber', 'uberx', 'UberX');
     if (apps.includes('b')) app('bolt', 'bolt', 'Bolt');
     if (apps.includes('l')) app('lyft', 'lyft', 'Lyft');
+    if (apps.includes('d')) app('didi', 'didi', 'DiDi');
     for (const p of products) if (p.id === 'ubertaxi') p.name = 'Uber Taxi';
 
     const fare = a.ticket ?? ticket;
@@ -256,7 +270,7 @@
   /**
    * Which entry of CITIES prices a pickup at this spot: a listed city nearby, else its country.
    * cc is the country code from the address lookup, if known. Without it only listed cities can
-   * be recognised for sure, so the result says whether it's a guess. key is null outside Europe and the US.
+   * be recognised for sure, so the result says whether it's a guess. key is null outside Europe, the US and Mexico.
    */
   window.regionFor = function (lat, lng, cc) {
     const known = cc ? coveredCountry(cc) : null;
@@ -276,6 +290,7 @@
   /** Best starting place for a phone's time zone, so a first visit doesn't always open on Madrid. */
   window.regionForTimeZone = function (tz) {
     const all = Object.entries(CITIES);
+    if (/^America\/(Cancun|Merida|Chihuahua|Ciudad_Juarez|Ojinaga|Mazatlan|Bahia_Banderas|Hermosillo|Matamoros|Tijuana|Ensenada|Santa_Isabel)$|^Mexico\//.test(tz)) return 'mx';
     return (all.find(([, c]) => !c.country && c.tz === tz) || all.find(([, c]) => c.tz === tz) || (/^(America|US)\/|^Pacific\/Honolulu/.test(tz) ? ['us'] : ['madrid']))[0];
   };
   window.COUNTRY_NAMES = Object.fromEntries(Object.entries(COUNTRIES).map(([cc, c]) => [cc, c[0]]));

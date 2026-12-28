@@ -24,7 +24,7 @@ Compare ride and taxi prices
 Compare taxi, ride app, metro, bike and walking prices for any trip.
 
 **Promotional text (App Store)** [170]
-Across Europe and the United States: see ride, taxi, transit, scooter, bike and walking options for your trip side by side, with the price of each.
+Across Europe, the United States and Mexico: see ride, taxi, transit, scooter, bike and walking options for your trip side by side, with the price of each.
 
 **Keywords (App Store)** [100]
 taxi,ride,fare,compare,price,cab,metro,transport,airport,europe,usa,bike,scooter,trip,travel,transit
@@ -65,7 +65,7 @@ Farecheck isn't affiliated with Uber, Bolt, Lyft, Cabify, FREENOW or any transpo
 Works across Europe (except Russia, Belarus and Turkey) and in the United States.
 
 **What's new (first version)**
-First release: compare ride, taxi, public transport, bike and walking prices across Europe and the United States.
+First release: compare ride, taxi, public transport, bike and walking prices across Europe, the United States and Mexico.
 
 ---
 

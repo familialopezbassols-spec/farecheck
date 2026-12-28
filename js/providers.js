@@ -6,7 +6,7 @@
  *   rates: 'sample'    rough estimate, tagged so in the app
  *
  * This file has the app links, the fare maths and three hand-written cities. js/regions.js adds
- * the rest of Europe and the United States.
+ * the rest of Europe, the United States and Mexico.
  *
  * How an estimate is built:
  *   fare = max(minimum, base + perKm * km + perMin * minutes) + booking
@@ -34,6 +34,7 @@ window.PROVIDERS = {
   bolt:    { name: 'Bolt',    color: '#2a9d5c', link: () => 'https://bolt.eu/', prefills: false },
   cabify:  { name: 'Cabify',  color: '#7145d6', link: () => 'https://cabify.com/', prefills: false },
   freenow: { name: 'FREENOW', color: '#c8102e', link: () => 'https://www.free-now.com/', prefills: false },
+  didi:    { name: 'DiDi',    color: '#ff7a1a', link: () => 'https://web.didiglobal.com/mx/', prefills: false },
   // Web link format from Lyft's own open-source SDK (LyftDeepLink.swift).
   lyft: {
     name: 'Lyft', color: '#d6006e', prefills: true,

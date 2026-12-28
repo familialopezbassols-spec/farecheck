@@ -233,8 +233,9 @@
   const options = list => list.sort(byName).map(([k, c]) => `<option value="${k}">${esc(c.name)}</option>`).join('');
   const all = Object.entries(CITIES);
   citySel.innerHTML =
-    `<optgroup label="Cities in Europe">${options(all.filter(([, c]) => !c.country && c.cc !== 'us'))}</optgroup>
+    `<optgroup label="Cities in Europe">${options(all.filter(([, c]) => !c.country && c.cc !== 'us' && c.cc !== 'mx'))}</optgroup>
      <optgroup label="Cities in the United States">${options(all.filter(([, c]) => !c.country && c.cc === 'us'))}</optgroup>
+     <optgroup label="Cities in Mexico">${options(all.filter(([, c]) => !c.country && c.cc === 'mx'))}</optgroup>
      <optgroup label="Anywhere else in…">${options(all.filter(([, c]) => c.country))}</optgroup>`;
   citySel.value = cityKey;
   citySel.addEventListener('change', () => {
@@ -269,7 +270,7 @@
     return { km, min: 15 + km / 25 * 60, coords: straight(a, b), exact: false, estimate: true };
   }
 
-  const NOT_COVERED = 'No prices for this pickup yet. Farecheck covers Europe and the United States.';
+  const NOT_COVERED = 'No prices for this pickup yet. Farecheck covers Europe, the United States and Mexico.';
   const MAX_KM = 300; // straight line; beyond this a ride comparison makes no sense
   const message = text => { $('summary').innerHTML = `<p class="notice">${esc(text)}</p>`; $('results').innerHTML = ''; $('source').textContent = ''; };
 
