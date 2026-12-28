@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -19,7 +19,7 @@
 <div class="app">
   <aside class="panel">
     <header class="top">
-      <h1>Farecheck</h1>
+      <h1><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--deep)"/><path d="M11.5 19.5 20 11" stroke="#fff" stroke-width="2.4" stroke-dasharray="0 4" stroke-linecap="round"/><circle cx="9.5" cy="21.5" r="3.2" fill="none" stroke="#fff" stroke-width="2.4"/><rect x="18.5" y="6.5" width="7" height="7" rx="1.8" fill="var(--free)"/></svg>Farecheck</h1>
       <label class="sr" for="city">City or country</label>
       <select id="city"></select>
     </header>
@@ -27,11 +27,12 @@
     <div id="credits" class="credits" hidden></div>
 
     <form id="trip" autocomplete="off">
+      <div class="route">
       <div class="field addr">
-        <label for="pickup">Pickup</label>
+        <label class="sr" for="pickup">Pickup</label>
         <div class="box">
           <span class="dot pickup" aria-hidden="true"></span>
-          <input id="pickup" data-role="pickup" placeholder="Search an address or tap the map" spellcheck="false">
+          <input id="pickup" data-role="pickup" placeholder="Where from?" spellcheck="false">
           <button type="button" id="pickup-star" class="icon star" aria-pressed="false" title="Save this place" aria-label="Save this place" hidden>
             <svg viewBox="0 0 24 24" width="20" height="20"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="var(--fill,none)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
           </button>
@@ -47,19 +48,22 @@
       </button>
 
       <div class="field addr">
-        <label for="dropoff">Destination</label>
+        <label class="sr" for="dropoff">Destination</label>
         <div class="box">
           <span class="dot dropoff" aria-hidden="true"></span>
-          <input id="dropoff" data-role="dropoff" placeholder="Search an address or tap the map" spellcheck="false">
+          <input id="dropoff" data-role="dropoff" placeholder="Where to?" spellcheck="false">
           <button type="button" id="dropoff-star" class="icon star" aria-pressed="false" title="Save this place" aria-label="Save this place" hidden>
             <svg viewBox="0 0 24 24" width="20" height="20"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="var(--fill,none)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
           </button>
         </div>
         <ul class="suggest" id="dropoff-list" role="listbox"></ul>
       </div>
+      </div>
+
+      <div class="opts">
 
       <div class="field inline">
-        <label for="demand">Demand right now</label>
+        <label for="demand">How busy is it?</label>
         <select id="demand">
           <option value="normal">Normal</option>
           <option value="busy">Busy (rush hour, rain)</option>
@@ -80,6 +84,8 @@
         </select>
       </div>
 
+      </div>
+
       <button type="submit" id="search">Search all apps</button>
     </form>
 
@@ -88,8 +94,8 @@
     <div id="types" hidden></div>
     <ol id="results"></ol>
 
-    <p class="note">Prices are estimates, shown as a range because app prices change with demand. Tap a company to see its exact price in its own app. <span id="independent">Farecheck is independent and isn't connected to any of these companies.</span></p>
-    <p class="note" id="source"></p>
+    <p class="note">Prices are estimates, shown as a range because app prices change with demand. The exact price is in each app. <span id="independent">Farecheck is independent and isn't connected to any of these companies.</span></p>
+    <details class="about"><summary>Where these prices come from</summary><p id="source"></p></details>
   </aside>
 
   <main id="map" aria-label="Map"></main>
