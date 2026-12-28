@@ -139,6 +139,10 @@ Add a row to `AREAS` in `js/regions.js`: country code, name, centre, radius in k
 
 `js/credits.js` and `server/credits.js` can charge 1 credit (1 cent) per ride price search, with Stripe top-ups and a free half hour a day in quiet hours. The app is free while `creditsApi` in `js/config.js` is empty. Setup: [store/CREDITS-GUIDE.md](store/CREDITS-GUIDE.md). Add `?credits=test` to the app's address to try it with pretend money.
 
+## Ads and paid links (off by default)
+
+`js/ads.js` holds ads sold directly to businesses, and `partnerLinks` in `js/config.js` holds paid links from ride companies. See [store/ADS-GUIDE.md](store/ADS-GUIDE.md).
+
 ## Free services used when there's no Google key
 
 | Job | Service | Note |

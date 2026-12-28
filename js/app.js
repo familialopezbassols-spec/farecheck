@@ -340,6 +340,7 @@
       <b>Compare ${n(count, 'ride price', 'ride prices')} for this trip</b>
       ${credits.canClaim() ? `<button type="button" id="claim" class="primary">Start my free ${credits.quiet.minutes} minutes</button>` : ''}
       <button type="button" id="unlock"${credits.canClaim() ? '' : ' class="primary"'}>Show prices for 1 credit</button>
+      ${credits.adsFor(city.cc).length ? `<button type="button" class="watch">Watch ads for free credits</button>` : ''}
       <span class="muted small">1 credit is 1 cent. You can look at this trip again for 30 minutes without paying. Public transport, scooter, bike and walking are always free.${credits.canClaim() ? '' : ` Every day from ${hours} you get ${credits.quiet.minutes} minutes of free searches.`}</span>
     </li>`;
 
@@ -356,6 +357,63 @@
     if (e.target.id === 'unlock') pay(e.target, () => credits.spend(tripKey()));
     if (e.target.id === 'claim') pay(e.target, () => credits.claimFree());
   });
+  // Watching ads: 2 ads = 1 credit
+  const ADS = window.FARECHECK_ADS;
+  let showing = null; // { view, ad, left, timer }
+  async function watchAd() {
+    closeTopup();
+    try { showing = { ...await credits.startAd(city.cc), left: ADS.SECONDS }; }
+    catch (e) { return toast(e.name === 'TimeoutError' || e instanceof TypeError ? 'No connection. Try again in a moment.' : e.message); }
+    const { ad } = showing;
+    $('ad-body').innerHTML = `<p class="muted small">Ad from ${esc(ad.business)}</p><h2 id="ad-title">${esc(ad.title)}</h2><p>${esc(ad.text)}</p>
+      <a class="go" href="${esc(ad.link)}" target="_blank" rel="noopener sponsored" data-ad="${esc(ad.id)}">Visit ${esc(ad.business)}</a>`;
+    $('ad-next').hidden = true;
+    $('ad').hidden = false;
+    $('ad-close').textContent = 'Close without earning';
+    $('ad-close').focus();
+    const tick = () => { $('ad-left').textContent = `${showing.left} seconds left`; };
+    tick();
+    showing.timer = setInterval(async () => {
+      if (document.hidden || !showing) return; // the clock stops while the app isn't on screen
+      showing.left--; tick();
+      if (showing.left > 0) return;
+      clearInterval(showing.timer);
+      const { view } = showing;
+      try {
+        await credits.endAd(view);
+        const earned = credits.adsToGo === ADS.PER_CREDIT;
+        $('ad-left').textContent = earned ? 'You earned 1 credit.' : `${n(credits.adsToGo, 'more ad', 'more ads')} for 1 credit.`;
+        $('ad-next').textContent = earned ? 'Watch more' : 'Next ad';
+        $('ad-next').hidden = false; $('ad-close').textContent = 'Done';
+      } catch (e) { $('ad-left').textContent = e.message; $('ad-close').textContent = 'Close'; }
+    }, 1000);
+  }
+  function closeAd() { clearInterval(showing?.timer); showing = null; $('ad').hidden = true; }
+  $('ad-close').addEventListener('click', closeAd);
+  $('ad-next').addEventListener('click', () => { closeAd(); watchAd(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ad').hidden) closeAd(); });
+  document.addEventListener('click', e => { if (e.target.closest('.watch')) watchAd(); });
+
+  // One labelled ad under the prices. It never changes the order of the rides.
+  const sponsor = () => {
+    const list = ADS.running(city.cc, credits.test ? ADS.EXAMPLES : ADS.ADS);
+    if (!list.length) return '';
+    const ad = list[routeSeq % list.length];
+    return `<li class="sponsor"><span class="muted small">Ad from ${esc(ad.business)}</span><b>${esc(ad.title)}</b><span>${esc(ad.text)}</span>
+      <a class="go" href="${esc(ad.link)}" target="_blank" rel="noopener sponsored" data-ad="${esc(ad.id)}">Visit ${esc(ad.business)}</a></li>`;
+  };
+
+  $('independent').hidden = Object.keys(CONFIG.partnerLinks || {}).length > 0; // no longer true once a company pays
+
+  // Count taps for the companies (off unless clicksApi is set): what was tapped and the city, nothing about the rider.
+  const CLICKS = (CONFIG.clicksApi || '').replace(/\/$/, '');
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-ad], a[data-product]');
+    if (!a || !CLICKS || credits.test) return;
+    const body = JSON.stringify({ kind: a.dataset.ad ? 'ad' : 'ride', id: a.dataset.ad || a.dataset.product, city: cityKey });
+    try { fetch(CLICKS + '/clicks', { method: 'POST', body, keepalive: true }).catch(() => { }); } catch { /* counting must never get in the way */ }
+  });
+
   $('credits').addEventListener('click', e => { if (e.target.id === 'topup-open') openTopup(); });
 
   function openTopup(why) {
@@ -363,6 +421,7 @@
     $('topup-packs').innerHTML = credits.packs.map(p => `<button type="button" data-pack="${esc(p.id)}"><b>${p.credits} credits</b><span>${new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(p.cents / 100)}</span></button>`).join('')
       || '<p class="error">Top-ups could not be loaded. Close this and try again.</p>';
     if (!credits.packs.length) credits.load().catch(() => { });
+    $('topup-ads').hidden = !credits.adsFor(city.cc).length;
     $('topup-test').hidden = !credits.test;
     $('topup-code').hidden = !credits.code || credits.test;
     $('topup-mycode').textContent = credits.code;
@@ -490,12 +549,13 @@
 
     $('results').innerHTML = rows.map(({ p, prov, f }, i) => {
       const price = f.fixed ? money(f.low) : (f.live && f.low === f.high) ? money(f.low, 2) : range(f);
-      const href = prov.link(state.pickup, state.dropoff);
+      const deal = CONFIG.partnerLinks?.[p.provider], paid = /^https:\/\//.test(deal || '');
+      const href = paid ? deal : prov.link(state.pickup, state.dropoff);
       const kind = f.live ? 'Live price from ' + prov.name
         : f.fixed ? f.fixed + (city.cc === 'us' ? ', plus tolls and tip' : '')
         : p.surge ? 'App price, changes with demand' : 'Metered taxi';
       const adj = f.calib && !f.fixed && !f.live ? `adjusted using ${f.calib.n} ${f.calib.source === 'mine' ? 'of your' : 'rider'} price report${f.calib.n === 1 ? '' : 's'}` : '';
-      const sub = [kind, adj, f.night ? city.nightLabel || 'night/weekend tariff' : '', prov.prefills ? '' : 'destination copied when you open it'].filter(Boolean).join(' · ');
+      const sub = [kind, adj, f.night ? city.nightLabel || 'night/weekend tariff' : '', prov.prefills && !paid ? '' : 'destination copied when you open it', paid ? 'we may earn money if you use this link' : ''].filter(Boolean).join(' · ');
       const reportsTag = f.calib && !f.fixed ? `<em class="reports">${f.calib.source === 'mine' ? 'Your reports' : 'Rider reports'} (${f.calib.n})</em>` : '';
       const flag = f.live ? '<em class="live">Live</em>' : reportsTag || ((!f.fixed && p.rates === 'sample') ? '<em class="sample">Estimate</em>' : '');
       return `<li class="ride${i === 0 ? ' best' : ''}">
@@ -503,10 +563,10 @@
         <span class="name">${esc(p.name)}${i === 0 ? '<em>Cheapest</em>' : ''}${flag}</span>
         <span class="price">${price}</span>
         <span class="bar"><i style="left:${(f.low / max * 100).toFixed(1)}%;right:${(100 - f.high / max * 100).toFixed(1)}%"></i></span>
-        <a class="go" href="${esc(href)}" target="_blank" rel="noopener" data-copy="${prov.prefills ? '' : '1'}" data-product="${esc(p.id)}">${esc(prov.cta || 'Open ' + prov.name)}</a>
+        <a class="go" href="${esc(href)}" target="_blank" rel="noopener" data-copy="${prov.prefills && !paid ? '' : '1'}" data-product="${esc(p.id)}">${esc(prov.cta || 'Open ' + prov.name)}</a>
         <span class="sub">${esc(sub)}${f.fixed || f.live ? '' : ` <button type="button" class="report-link" data-report="${esc(p.id)}">What did it cost?</button>`}</span>
       </li>`;
-    }).join('');
+    }).join('') + sponsor();
 
     $('source').textContent = city.source + (anySample ? ' Rides marked "Estimate" are worked out from typical prices, not from a published price list.' : '');
   }
@@ -514,7 +574,7 @@
   $('results').addEventListener('click', e => {
     const rb = e.target.closest('.report-link');
     if (rb) return openReport(snapshot(rb.dataset.report));
-    const a = e.target.closest('a.go');
+    const a = e.target.closest('a.go[data-product]');
     if (a && state.trip) savePending(snapshot(a.dataset.product)); // ask what it cost when the rider comes back
     if (!a || !a.dataset.copy || !state.dropoff) return;
     navigator.clipboard?.writeText(state.dropoff.label)

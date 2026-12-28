@@ -13,6 +13,7 @@ window.makeCredits = (config, { native = false } = {}) => {
   const api = (config.creditsApi || '').replace(/\/$/, '');
   // Apple and Google require their own payment systems for this kind of purchase, so the store apps stay free for now.
   const on = !native && !config.demo && (test || !!api);
+  const ADS = window.FARECHECK_ADS;
   const QUIET = { from: 10, to: 13, minutes: 30 }; // free half hour, phone's own time; same as server/credits.js
   const FREE_FOR = 30 * 60e3; // looking at the same trip again within this time costs nothing
 
@@ -22,8 +23,8 @@ window.makeCredits = (config, { native = false } = {}) => {
   const TRIPS = test ? 'farecheck.unlocked.test.v1' : 'farecheck.unlocked.v1';
   const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
 
-  const c = { on, test, balance: null, packs: [], quiet: QUIET, freeAt: 0, freeUntil: 0, change: () => { }, get code() { return test ? 'TEST' : read(WALLET, {}).token || ''; } };
-  const set = (b, f) => { c.balance = b; if (f) { c.freeAt = f.freeAt || 0; c.freeUntil = f.freeUntil || 0; } c.change(); };
+  const c = { on, test, balance: null, packs: [], quiet: QUIET, freeAt: 0, freeUntil: 0, adsToGo: ADS.PER_CREDIT, change: () => { }, get code() { return test ? 'TEST' : read(WALLET, {}).token || ''; } };
+  const set = (b, f) => { c.balance = b; if (f) { c.freeAt = f.freeAt || 0; c.freeUntil = f.freeUntil || 0; c.adsToGo = f.adsToGo || ADS.PER_CREDIT; } c.change(); };
 
   async function call(path, body, token = c.code) {
     const res = await fetch(api + path, {
@@ -83,6 +84,22 @@ window.makeCredits = (config, { native = false } = {}) => {
       catch (e) { if (e.status === 402) set(e.balance ?? 0); throw e; }
     }
     write(TRIPS, { ...trips(), [key]: { ...t, at: Date.now(), paid: true } });
+  };
+
+  // Watch ads for credits. Only ads the rider starts, and closing one early is always possible.
+  c.adsFor = cc => !on ? [] : ADS.running(cc, test ? ADS.EXAMPLES : ADS.ADS);
+  let turn = 0;
+  c.startAd = async cc => {
+    if (test) { const l = c.adsFor(cc); return { view: 'test', ad: l[turn++ % l.length] }; }
+    await ensureWallet();
+    const j = await call('/credits/ad', { cc });
+    return { view: j.view, ad: ADS.ADS.find(a => a.id === j.ad) };
+  };
+  c.endAd = async view => {
+    if (!test) { const j = await call('/credits/ad/done', { view }); return set(j.balance, j); }
+    const w = { ...read(WALLET, { balance: c.balance }), adsToGo: c.adsToGo - 1 || ADS.PER_CREDIT };
+    if (c.adsToGo === 1) w.balance += 1;
+    write(WALLET, w); set(w.balance, w);
   };
 
   c.topUp = async packId => {

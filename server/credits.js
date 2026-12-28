@@ -5,6 +5,8 @@
  *   POST /api/credits/wallet     -> { token, balance }            new wallet; the token is the only key to it
  *   POST /api/credits/spend      { id } -> { balance }            1 credit; the same id is never charged twice
  *   POST /api/credits/free       { tz } -> { balance, freeUntil }  30 free minutes in quiet hours, once a day
+ *   POST /api/credits/ad         -> { view, ad }                  start watching an ad
+ *   POST /api/credits/ad/done    { view } -> { balance, adsToGo } every 2nd ad watched to the end gives 1 credit
  *   POST /api/credits/checkout   { pack } -> { url }              Stripe's payment page
  *   POST /api/stripe/webhook                                      Stripe confirms payments and refunds here
  *
@@ -15,6 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const ADS = require('../js/ads');
 
 const PACKS = [
   { id: 'p1', credits: 100, cents: 100 },
@@ -43,6 +46,7 @@ module.exports = function credits({ dataDir, env = process.env }) {
     if (!w) return;
     if (r.t === 'spend') { w.balance -= 1; w.spent.set(r.id, r.at); }
     if (r.t === 'free') w.freeAt = r.at;
+    if (r.t === 'ad') { w.ads = (w.ads || 0) + 1; (w.adTimes = w.adTimes || []).push(r.at); if (w.ads % ADS.PER_CREDIT === 0) w.balance += 1; }
     if (r.t === 'topup') { w.balance += r.n; sessions.add(r.s); payments.set(r.pi, { w: r.w, credits: r.n, removed: 0 }); }
     if (r.t === 'refund') { w.balance -= r.taken; payments.get(r.pi).removed += r.n; }
   }
@@ -68,6 +72,7 @@ module.exports = function credits({ dataDir, env = process.env }) {
   }
   setInterval(() => {
     const old = Date.now() - DAY;
+    for (const [k, v] of watching) if (v.at < old) watching.delete(k);
     for (const [ip, ts] of given) if (ts.every(t => t < old)) given.delete(ip);
     for (const w of wallets.values()) for (const [id, at] of w.spent) if (at < old) w.spent.delete(id);
   }, 3600e3).unref();
@@ -79,7 +84,29 @@ module.exports = function credits({ dataDir, env = process.env }) {
     return { key: sha(t), w };
   }
 
-  const view = w => ({ balance: w.balance, freeAt: w.freeAt || 0, freeUntil: w.freeAt ? w.freeAt + QUIET.minutes * 60e3 : 0 });
+  // Watching ads. The server times each one, so a page can't claim an ad it didn't show for long enough.
+  const watching = new Map(); // wallet -> { view, ad, at }: one ad at a time
+  const toGo = w => ADS.PER_CREDIT - (w.ads || 0) % ADS.PER_CREDIT;
+  function startAd(key, w, cc) {
+    w.adTimes = (w.adTimes || []).filter(t => Date.now() - t < DAY);
+    if (w.adTimes.length >= ADS.PER_DAY) throw fail(403, 'You have watched all of today\u2019s ads. Come back tomorrow.');
+    const list = ADS.running(cc);
+    if (!list.length) throw fail(404, 'There are no ads right now.');
+    const last = watching.get(key)?.ad, pool = list.length > 1 ? list.filter(a => a.id !== last) : list;
+    const v = { view: crypto.randomBytes(9).toString('hex'), ad: pool[crypto.randomInt(pool.length)].id, at: Date.now() };
+    watching.set(key, v);
+    return { view: v.view, ad: v.ad };
+  }
+  function endAd(key, w, id) {
+    const v = watching.get(key);
+    if (!v || v.done || v.view !== id) throw fail(400, 'That ad has ended. Start another one.');
+    if (Date.now() - v.at < ADS.SECONDS * 1000 - 500) throw fail(400, 'Watch the ad to the end to earn credits.');
+    record({ t: 'ad', w: key, a: v.ad });
+    v.done = true;
+    return view(w);
+  }
+
+  const view = w => ({ balance: w.balance, adsToGo: toGo(w), freeAt: w.freeAt || 0, freeUntil: w.freeAt ? w.freeAt + QUIET.minutes * 60e3 : 0 });
   function claimFree(key, w, tz) {
     let hour;
     try { hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(new Date())); } catch { throw fail(400, 'Not valid'); }
@@ -141,10 +168,12 @@ module.exports = function credits({ dataDir, env = process.env }) {
       record({ t: 'new', w: sha(token), n });
       return { token, balance: n };
     }
-    if (!['POST /api/credits/spend', 'POST /api/credits/checkout', 'POST /api/credits/free'].includes(at)) return undefined;
+    if (!['POST /api/credits/spend', 'POST /api/credits/checkout', 'POST /api/credits/free', 'POST /api/credits/ad', 'POST /api/credits/ad/done'].includes(at)) return undefined;
     const { key, w } = wallet(req);
     let body; try { body = JSON.parse(await raw()); } catch { throw fail(400, 'Not valid'); }
     if (!body || typeof body !== 'object') throw fail(400, 'Not valid');
+    if (at.endsWith('/ad')) return startAd(key, w, typeof body.cc === 'string' ? body.cc : '');
+    if (at.endsWith('/ad/done')) return endAd(key, w, body.view);
     if (at.endsWith('free')) return claimFree(key, w, body.tz);
     if (at.endsWith('checkout')) {
       const pack = PACKS.find(p => p.id === body.pack);

@@ -65,10 +65,10 @@ function calibration(city) {
 
 // Simple abuse guard: at most 30 reports per hour from one address (kept in memory only, never stored).
 const hits = new Map();
-function tooMany(ip) {
+function tooMany(ip, max = 30) {
   const now = Date.now(), recent = (hits.get(ip) || []).filter(t => now - t < 3600e3);
   recent.push(now); hits.set(ip, recent);
-  return recent.length > 30;
+  return recent.length > max;
 }
 
 // One adapter per company. Each returns { productId: { low, high, currency } } or {} if not configured.
@@ -81,6 +81,7 @@ const adapters = [
 const ipOf = req => (process.env.TRUST_PROXY === '1' && (req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress;
 
 // ---- Credits (only used when creditsApi is set in js/config.js) ----
+const ADS = require('../js/ads');
 const credits = require('./credits')({ dataDir: DATA_DIR });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
@@ -113,6 +114,18 @@ async function handle(req, res) {
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  }
+
+  // Counts taps on ads and ride buttons, so companies can be shown (and charged for) the riders sent to them.
+  // Only what was tapped, the city and the time. No address, location or device.
+  if (req.method === 'POST' && req.url === '/api/clicks') {
+    if (tooMany('click ' + ipOf(req), 120)) return send(res, 429, { error: 'Too many' });
+    let c; try { c = await readJson(req); } catch { c = null; }
+    const known = c && ID.test(c.id) && ID.test(c.city) && (c.kind === 'ride' || (c.kind === 'ad' && ADS.ADS.some(a => a.id === c.id)));
+    if (!known) return send(res, 400, { error: 'Not valid' });
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.appendFile(path.join(DATA_DIR, 'clicks.jsonl'), JSON.stringify({ kind: c.kind, id: c.id, city: c.city, at: Date.now() }) + '\n', () => { });
+    return send(res, 200, { ok: true });
   }
 
   if (/^\/api\/(credits|stripe)\b/.test(req.url)) {

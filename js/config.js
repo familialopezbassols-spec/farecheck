@@ -26,6 +26,14 @@ window.FARECHECK_CONFIG = {
   // Empty: the app is free. Read store/CREDITS-GUIDE.md first. Try it with pretend money: ?credits=test
   creditsApi: '',
 
+  // Optional: counts taps on ads and ride buttons, to show companies how many riders you send them.
+  // Your server's /api address. See store/ADS-GUIDE.md.
+  clicksApi: '',
+
+  // Optional: links a company gives you when it agrees to pay for riders, by company:
+  // { freenow: 'https://...', bolt: 'https://...' }. The app then says that it may earn money from them.
+  partnerLinks: {},
+
   // Optional: your server endpoint for live quotes from partner APIs. See README and server/.
   // Example: '/api/quotes'
   quotesApi: ''

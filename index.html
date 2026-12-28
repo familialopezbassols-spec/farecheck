@@ -80,7 +80,7 @@
     <section id="summary" aria-live="polite"></section>
     <ol id="results"></ol>
 
-    <p class="note">Prices are estimates, shown as a range because app prices change with demand. Tap a company to see its exact price in its own app. Farecheck is independent and isn't connected to any of these companies.</p>
+    <p class="note">Prices are estimates, shown as a range because app prices change with demand. Tap a company to see its exact price in its own app. <span id="independent">Farecheck is independent and isn't connected to any of these companies.</span></p>
     <p class="note" id="source"></p>
   </aside>
 
@@ -111,6 +111,7 @@
     <p id="topup-why" class="muted"></p>
     <p id="topup-test" class="notice" hidden>This is a test. Tapping a pack adds pretend credits and nobody pays anything.</p>
     <div id="topup-packs" class="packs"></div>
+    <button type="button" id="topup-ads" class="plain watch" hidden>Watch 2 ads, get 1 credit</button>
     <p id="topup-error" class="error" role="alert" hidden></p>
     <p class="muted small">You pay on Stripe's secure page. Credits don't expire. They show prices, they don't book a ride, so a cancelled driver doesn't use any.</p>
     <p id="topup-code" class="small" hidden>Your code: <b id="topup-mycode"></b> <button type="button" id="topup-copy" class="report-link">Copy</button><br><span class="muted">Save it. It is the only way to get your credits back on a new phone, or if your browser clears its data.</span></p>
@@ -125,6 +126,15 @@
 <script src="js/providers.js"></script>
 <script src="js/regions.js"></script>
 <script src="js/maps.js"></script>
+<div id="ad" class="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="ad-title">
+    <div id="ad-body" class="ad-body"></div>
+    <p id="ad-left" class="muted" role="status"></p>
+    <div class="actions"><button type="button" id="ad-close">Close</button><button type="button" id="ad-next" class="primary" hidden>Next ad</button></div>
+  </div>
+</div>
+
+<script src="js/ads.js"></script>
 <script src="js/credits.js"></script>
 <script src="js/app.js"></script>
 </body>

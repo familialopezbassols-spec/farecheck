@@ -149,3 +149,10 @@ select{min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius
 .packs button b{font-size:14px}
 button:disabled{opacity:.5;cursor:default}
 .sheet{overflow-y:auto}
+
+/* ads */
+.sponsor{display:grid;gap:4px;justify-items:start;margin-top:16px;padding:14px;border-radius:12px;background:var(--field);font-size:14px}
+.sponsor .go,.ad-body .go{grid-column:1;justify-self:start;max-width:100%;white-space:normal;min-height:44px;background:var(--bg)}
+.ad-body{display:grid;gap:8px}
+.ad-body p{margin:0}
+.actions button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}

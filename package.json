@@ -2,6 +2,7 @@
   "name": "farecheck",
   "version": "1.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "Compare ride, taxi, public transport, bike and walking prices for one trip.",
   "scripts": {
     "build": "node scripts/build-web.js",
