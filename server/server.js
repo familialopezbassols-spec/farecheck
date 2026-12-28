@@ -77,33 +77,51 @@ const adapters = [
   require('./adapters/example')
 ];
 
+// Behind a hosting company's proxy every visitor seems to have the proxy's address; set TRUST_PROXY=1 there.
+const ipOf = req => (process.env.TRUST_PROXY === '1' && (req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress;
+
+// ---- Credits (only used when creditsApi is set in js/config.js) ----
+const credits = require('./credits')({ dataDir: DATA_DIR });
+
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
   '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
-function readJson(req) {
+function readRaw(req) {
   return new Promise((resolve, reject) => {
-    let body = '';
-    req.on('data', c => { body += c; if (body.length > 1e5) req.destroy(); });
-    req.on('end', () => { try { resolve(JSON.parse(body)); } catch (e) { reject(e); } });
+    const parts = []; let size = 0;
+    req.on('data', c => { parts.push(c); size += c.length; if (size > 1e6) req.destroy(); });
+    req.on('end', () => resolve(Buffer.concat(parts).toString('utf8')));
+    req.on('error', reject); req.on('close', () => reject(new Error('closed')));
   });
 }
+const readJson = async req => JSON.parse(await readRaw(req));
 
 const validPoint = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
 const send = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
 
-http.createServer(async (req, res) => {
+http.createServer((req, res) => {
+  // One bad request must never stop the server.
+  handle(req, res).catch(e => { if (!e.status) console.error(e); if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : 'Something went wrong. Try again.', ...e.extra }); });
+}).listen(PORT, () => console.log(`Farecheck running at http://localhost:${PORT}`));
+
+async function handle(req, res) {
   // The phone apps call the API from capacitor://localhost or https://localhost, so allow cross-origin calls.
   // These endpoints use no cookies or logins.
   if (req.url.startsWith('/api/')) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   }
 
+  if (/^\/api\/(credits|stripe)\b/.test(req.url)) {
+    const out = await credits(req, { ip: ipOf(req), raw: () => readRaw(req) });
+    return out ? send(res, 200, out) : send(res, 404, { error: 'Not found' });
+  }
+
   if (req.method === 'POST' && req.url === '/api/reports') {
-    if (tooMany(req.socket.remoteAddress)) return send(res, 429, { error: 'Too many reports, try later' });
+    if (tooMany(ipOf(req))) return send(res, 429, { error: 'Too many reports, try later' });
     let r;
     try { r = cleanReport(await readJson(req)); } catch { r = null; }
     if (!r) return send(res, 400, { error: 'Report not valid' });
@@ -134,13 +152,13 @@ http.createServer(async (req, res) => {
     }
   }
 
-  // Static files
-  const urlPath = decodeURIComponent(req.url.split('?')[0]);
+  // Static files: only the web app itself, never the server's data, its code or the git history.
+  let urlPath; try { urlPath = decodeURIComponent(req.url.split('?')[0]); } catch { return send(res, 400, { error: 'Bad address' }); }
   const file = path.join(ROOT, urlPath === '/' ? 'index.html' : urlPath);
-  if (!file.startsWith(ROOT + path.sep) || file.includes(`${path.sep}server${path.sep}`)) { res.writeHead(403); return res.end(); }
+  if (!/^(index\.html|styles\.css|sw\.js|manifest\.webmanifest|(js|icons|vendor)\/.+|store\/privacy-policy\.html)$/.test(path.relative(ROOT, file).split(path.sep).join('/'))) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
     res.end(data);
   });
-}).listen(PORT, () => console.log(`Farecheck running at http://localhost:${PORT}`));
+}

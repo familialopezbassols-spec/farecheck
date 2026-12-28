@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -23,6 +23,8 @@
       <label class="sr" for="city">City or country</label>
       <select id="city"></select>
     </header>
+
+    <div id="credits" class="credits" hidden></div>
 
     <form id="trip" autocomplete="off">
       <div class="field addr">
@@ -78,7 +80,7 @@
     <section id="summary" aria-live="polite"></section>
     <ol id="results"></ol>
 
-    <p class="note">Prices are estimates, shown as a range because app prices change with demand. Tap a company to see its exact price in its own app.</p>
+    <p class="note">Prices are estimates, shown as a range because app prices change with demand. Tap a company to see its exact price in its own app. Farecheck is independent and isn't connected to any of these companies.</p>
     <p class="note" id="source"></p>
   </aside>
 
@@ -103,11 +105,27 @@
   </form>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<div id="topup" class="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="topup-title">
+    <h2 id="topup-title">Top up credits</h2>
+    <p id="topup-why" class="muted"></p>
+    <p id="topup-test" class="notice" hidden>This is a test. Tapping a pack adds pretend credits and nobody pays anything.</p>
+    <div id="topup-packs" class="packs"></div>
+    <p id="topup-error" class="error" role="alert" hidden></p>
+    <p class="muted small">You pay on Stripe's secure page. Credits don't expire. They show prices, they don't book a ride, so a cancelled driver doesn't use any.</p>
+    <p id="topup-code" class="small" hidden>Your code: <b id="topup-mycode"></b> <button type="button" id="topup-copy" class="report-link">Copy</button><br><span class="muted">Save it. It is the only way to get your credits back on a new phone, or if your browser clears its data.</span></p>
+    <label for="topup-have">Have a code from another phone?</label>
+    <div class="money"><input id="topup-have" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your code"><button type="button" id="topup-use" class="plain">Use</button></div>
+    <div class="actions"><button type="button" id="topup-close">Close</button></div>
+  </div>
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
 <script src="js/config.js"></script>
 <script src="js/providers.js"></script>
 <script src="js/regions.js"></script>
 <script src="js/maps.js"></script>
+<script src="js/credits.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

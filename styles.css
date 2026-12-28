@@ -59,7 +59,7 @@ select{min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius
 
 #results{list-style:none;margin:8px 0 0;padding:0}
 .ride{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
-.badge{grid-row:span 2;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.badge{grid-row:span 2;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--field);border:1px solid var(--rule);color:var(--ink);font-weight:700;font-size:15px}
 .name{font-weight:600}
 .name em.sample{color:var(--soft);background:none;border:1px solid var(--rule)}
 .name em.live{background:#1f7a3a;color:#fff}
@@ -133,3 +133,19 @@ select{min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius
 .actions button{flex:1;min-height:48px;border-radius:10px;font-weight:600;cursor:pointer;border:1px solid var(--rule);background:var(--bg)}
 .actions button[type=submit]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 @media (max-width:600px){.sheet{place-items:end center;padding:0}.sheet-card{border-radius:16px 16px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
+
+.suggest li.info{cursor:default;color:var(--soft);font-size:14px}
+.suggest li.info:hover{background:none}
+
+/* credits */
+.credits{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:4px 4px 4px 14px;border-radius:12px;background:var(--field);font-size:14px;font-weight:600}
+.credits em{display:inline-block;font-style:normal;font-size:12px;font-weight:500;color:var(--soft)}
+.credits button,.plain{min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);font-weight:600;cursor:pointer;white-space:nowrap}
+.unlock{display:grid;gap:10px;padding:16px;border:1px solid var(--rule);border-radius:12px}
+.unlock button{min-height:48px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);font-weight:600;cursor:pointer}
+.unlock button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.packs button{display:grid;gap:2px;justify-items:center;padding:12px 4px;border:1px solid var(--rule);border-radius:12px;background:var(--field);cursor:pointer}
+.packs button b{font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+.sheet{overflow-y:auto}

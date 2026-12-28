@@ -129,14 +129,29 @@
   for (const role of ['pickup', 'dropoff']) {
     const input = $(role), list = $(role + '-list');
     let items = [], sel = -1, timer, ctrl;
+    const NOTHING = { info: 'No places found. Try another spelling, or tap the map.' };
 
     const draw = () => {
       list.innerHTML = items.map((it, i) =>
-        `<li role="option" data-i="${i}" aria-selected="${i === sel}">${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}${esc(it.main)}${it.rest ? `<small>${esc(it.rest)}</small>` : ''}</li>`).join('');
+        it.info ? `<li class="info" role="presentation">${esc(it.info)}</li>` : `<li role="option" data-i="${i}" aria-selected="${i === sel}">${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}${esc(it.main)}${it.rest ? `<small>${esc(it.rest)}</small>` : ''}</li>`).join('');
     };
     const close = () => { items = []; sel = -1; draw(); };
     const showStored = q => { items = storedFor(q, role); sel = -1; draw(); };
+    // When the main search fails, offer the backup, which only searches on a tap.
+    const offerBackup = q => {
+      items = [...storedFor(q, role), B.searchBackup
+        ? { main: `Search for "${q}"`, rest: 'Live suggestions are not working right now', backup: q }
+        : { info: 'Address search is not working right now. Tap the map instead.' }];
+      sel = -1; draw();
+    };
     const choose = async it => {
+      if (it.info) return;
+      if (it.backup) {
+        items = [{ info: 'Searching…' }]; draw();
+        try { items = await B.searchBackup(it.backup, { center: state[role === 'pickup' ? 'dropoff' : 'pickup'] || view.center() }); if (!items.length) items = [NOTHING]; }
+        catch { items = [{ info: 'Address search is not working right now. Tap the map instead.' }]; }
+        sel = -1; return draw();
+      }
       close();
       if (it.resolve) { // Google suggestions get their coordinates only when picked
         try { it = { ...it, ...await it.resolve() }; } catch { return toast('Could not find that place. Try another search.'); }
@@ -148,34 +163,37 @@
 
     input.addEventListener('focus', () => { state.active = role; hint(); if (!input.value.trim()) showStored(''); });
     input.addEventListener('input', () => {
-      clearTimeout(timer);
+      clearTimeout(timer); ctrl?.abort(); // an older, slower answer must not replace a newer one
       const q = input.value.trim();
       if (q.length < 3) return showStored(q);
       timer = setTimeout(async () => {
-        ctrl?.abort(); ctrl = new AbortController();
+        const mine = ctrl = new AbortController();
         try {
           const other = state[role === 'pickup' ? 'dropoff' : 'pickup'];
-          const found = await B.search(q, { center: other || view.center(), near: !!other, signal: ctrl.signal });
+          const found = await B.search(q, { center: other || view.center(), near: !!other, signal: mine.signal });
+          if (mine.signal.aborted) return;
           const stored = storedFor(q, role).slice(0, 2);
           items = [...stored, ...found.filter(f => !stored.some(s => s.label === f.label || same(s, f)))].slice(0, 7);
+          if (!items.length) items = [NOTHING];
           sel = -1; draw();
-        } catch (e) { if (e.name !== 'AbortError') showStored(q); }
+        } catch { if (!mine.signal.aborted && document.activeElement === input) offerBackup(q); }
       }, 300);
     });
     input.addEventListener('keydown', e => {
       if (e.key === 'ArrowDown' && items.length) { sel = (sel + 1) % items.length; draw(); e.preventDefault(); }
       else if (e.key === 'ArrowUp' && items.length) { sel = (sel - 1 + items.length) % items.length; draw(); e.preventDefault(); }
       else if (e.key === 'Enter') { e.preventDefault(); if (items.length) choose(items[Math.max(sel, 0)]); }
-      else if (e.key === 'Escape') close();
+      else if (e.key === 'Escape') { ctrl?.abort(); close(); }
     });
     input.addEventListener('blur', () => setTimeout(() => {
-      close();
+      if (document.activeElement === input) return; // came straight back
+      clearTimeout(timer); ctrl?.abort(); close();
       if (!input.value.trim() && state[role]) setPoint(role, null); // cleared field removes the pin
       else if (state[role] && input.value !== state[role].label) input.value = state[role].label; // keep the label in step with the pin
     }, 150));
     list.addEventListener('mousedown', e => {
       const li = e.target.closest('li'); if (!li) return;
-      e.preventDefault(); choose(items[+li.dataset.i]);
+      e.preventDefault(); if (li.dataset.i) choose(items[+li.dataset.i]);
     });
   }
 
@@ -280,7 +298,7 @@
     state.mode = 'ride';
     remember(a); remember(b);
     renderResults();
-    fetchLive(seq);
+    if (!locked()) fetchLive(seq);
   }
 
   // ---- Live prices (optional) ----
@@ -299,6 +317,87 @@
       state.live = j.quotes || {};
       renderResults();
     } catch { /* server unreachable: estimates stay */ }
+  }
+
+  // ---- Credits (off unless creditsApi is set): ride prices cost 1 credit per trip ----
+  const credits = makeCredits(CONFIG, { native: NATIVE });
+  const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
+  const pt = p => p.lat.toFixed(3) + ',' + p.lng.toFixed(3); // about 100 m, so nudging a pin isn't a new trip
+  const tripKey = () => pt(state.trip.pickup) + ';' + pt(state.trip.dropoff);
+  const locked = () => credits.on && !credits.unlocked(tripKey());
+  const clock = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const hours = `${credits.quiet.from}:00 to ${credits.quiet.to}:00`;
+
+  function creditsBar() {
+    const el = $('credits');
+    el.hidden = !credits.on;
+    if (!credits.on) return;
+    const free = Date.now() < credits.freeUntil;
+    el.innerHTML = `<span>${credits.balance === null ? 'Credits' : n(credits.balance, 'credit', 'credits')}${free ? ` · free until ${esc(clock(credits.freeUntil))}` : ''}${credits.test ? ' <em>Test: no real money</em>' : ''}</span>
+      <button type="button" id="topup-open">Top up</button>`;
+  }
+  const unlockCard = count => `<li class="unlock">
+      <b>Compare ${n(count, 'ride price', 'ride prices')} for this trip</b>
+      ${credits.canClaim() ? `<button type="button" id="claim" class="primary">Start my free ${credits.quiet.minutes} minutes</button>` : ''}
+      <button type="button" id="unlock"${credits.canClaim() ? '' : ' class="primary"'}>Show prices for 1 credit</button>
+      <span class="muted small">1 credit is 1 cent. You can look at this trip again for 30 minutes without paying. Public transport, scooter, bike and walking are always free.${credits.canClaim() ? '' : ` Every day from ${hours} you get ${credits.quiet.minutes} minutes of free searches.`}</span>
+    </li>`;
+
+  async function pay(btn, action) {
+    btn.disabled = true;
+    try { await action(); renderResults(); if (state.trip && !locked()) fetchLive(routeSeq); }
+    catch (e) {
+      btn.disabled = false;
+      if (e.status === 402) return openTopup('You have no credits left.');
+      toast(e.name === 'TimeoutError' || e instanceof TypeError ? 'No connection to the credits service. Try again in a moment.' : e.message);
+    }
+  }
+  $('results').addEventListener('click', e => {
+    if (e.target.id === 'unlock') pay(e.target, () => credits.spend(tripKey()));
+    if (e.target.id === 'claim') pay(e.target, () => credits.claimFree());
+  });
+  $('credits').addEventListener('click', e => { if (e.target.id === 'topup-open') openTopup(); });
+
+  function openTopup(why) {
+    $('topup-why').textContent = why || '1 credit is 1 cent and shows you every ride price for one trip.';
+    $('topup-packs').innerHTML = credits.packs.map(p => `<button type="button" data-pack="${esc(p.id)}"><b>${p.credits} credits</b><span>${new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }).format(p.cents / 100)}</span></button>`).join('')
+      || '<p class="error">Top-ups could not be loaded. Close this and try again.</p>';
+    if (!credits.packs.length) credits.load().catch(() => { });
+    $('topup-test').hidden = !credits.test;
+    $('topup-code').hidden = !credits.code || credits.test;
+    $('topup-mycode').textContent = credits.code;
+    $('topup-error').hidden = true;
+    $('topup').hidden = false;
+    $('topup-close').focus();
+  }
+  const closeTopup = () => { $('topup').hidden = true; };
+  const topupError = e => { $('topup-error').textContent = e.name === 'TimeoutError' || e instanceof TypeError ? 'No connection. You have not been charged. Try again.' : e.message; $('topup-error').hidden = false; };
+  $('topup-close').addEventListener('click', closeTopup);
+  $('topup').addEventListener('click', e => { if (e.target === $('topup')) closeTopup(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('topup').hidden) closeTopup(); });
+  $('topup-packs').addEventListener('click', async e => {
+    const b = e.target.closest('[data-pack]'); if (!b) return;
+    const all = [...$('topup-packs').children]; all.forEach(x => { x.disabled = true; });
+    try { if (await credits.topUp(b.dataset.pack)) { closeTopup(); toast('Credits added.'); } }
+    catch (err) { topupError(err); all.forEach(x => { x.disabled = false; }); }
+  });
+  $('topup-copy').addEventListener('click', () => navigator.clipboard?.writeText(credits.code).then(() => toast('Code copied. Keep it somewhere safe.')).catch(() => { }));
+  $('topup-use').addEventListener('click', async () => {
+    const v = $('topup-have').value.trim(); if (!v) return;
+    if (credits.test) return topupError(new Error('Codes don\u2019t work in the test.'));
+    try { await credits.useCode(v); $('topup-have').value = ''; closeTopup(); toast('Your credits are on this phone now.'); } catch (err) { topupError(err); }
+  });
+  credits.change = () => { creditsBar(); };
+  async function startCredits() {
+    if (!credits.on) return;
+    creditsBar();
+    const back = credits.returning();
+    try { await credits.load(); } catch (e) { creditsBar(); if (e.status === 401) toast('Your credits code was not found. Enter it again under Top up.'); }
+    const r = await back;
+    if (r === 'added') toast('Payment received. Your credits are ready.');
+    if (r === 'waiting') toast('Payment received by Stripe. Your credits can take a few minutes to appear.');
+    if (r === 'cancelled') toast('Top-up cancelled. You have not been charged.');
+    if (state.trip) renderResults();
   }
 
   // ---- Results ----
@@ -321,7 +420,7 @@
   const bounds = f => { const s = currencyInfo(city.currency).step; return [Math.floor(f.low / s) * s, Math.ceil(f.high / s) * s]; };
   const range = f => { const [lo, hi] = bounds(f); return lo === hi ? money(lo) : `${money(lo)}–${money(hi)}`; };
 
-  function modeList(best) {
+  function modeList(best, lock) {
     const m = state.modes, tr = city.transit, mm = city.micromobility;
     const tFare = m.transit.fare && m.transit.fare.currency === city.currency ? m.transit.fare.amount : tr.fare(m.transit.km);
     const farTransit = !m.transit.fare && m.transit.km > 45; // past a city ticket: regional trains cost more
@@ -329,8 +428,8 @@
     const scoot = mm.unlock + mm.perMin * m.bike.min;
     return [
       { id: 'ride', name: 'Taxi or ride', r: m.drive, color: '#0b5d63', low: best.f.low,
-        price: best.f.fixed ? money(best.f.low) : best.f.live && best.f.low === best.f.high ? money(best.f.low, 2) : range(best.f),
-        detail: `Cheapest option is ${best.p.name}. ${dist(m.drive.km)} by road, ${m.drive.traffic ? 'with live traffic' : 'with typical traffic'}. All ride prices are below.` },
+        price: lock ? '1 credit' : best.f.fixed ? money(best.f.low) : best.f.live && best.f.low === best.f.high ? money(best.f.low, 2) : range(best.f),
+        detail: `${lock ? '' : `Cheapest option is ${best.p.name}. `}${dist(m.drive.km)} by road, ${m.drive.traffic ? 'with live traffic' : 'with typical traffic'}. ${lock ? 'Compare the ride prices below.' : 'All ride prices are below.'}` },
       { id: 'transit', name: tr.name, r: m.transit, color: '#7a3db8', low: tFare, price: tPrice,
         detail: [m.transit.lines?.length ? `Lines: ${m.transit.lines.join(', ')}.` : '',
           m.transit.estimate ? 'Journey time is an estimate (walk to the stop, wait, ride); add a Google Maps key for real timetables.' : '',
@@ -343,8 +442,8 @@
   }
 
   const m150 = () => state.trip.km > 150;
-  function renderModes(best) {
-    const list = modeList(best);
+  function renderModes(best, lock) {
+    const list = modeList(best, lock);
     const fastest = list.reduce((a, b) => b.r.min < a.r.min ? b : a);
     const sel = list.find(x => x.id === state.mode) || list[0];
     const key = sel.id + ':' + routeSeq;
@@ -385,7 +484,9 @@
     const max = Math.max(...rows.map(r => r.f.high));
     const anySample = rows.some(r => !r.f.live && !r.f.fixed && !r.f.calib && r.p.rates === 'sample');
 
-    renderModes(rows[0]);
+    const lock = locked();
+    renderModes(rows[0], lock);
+    if (lock) { $('results').innerHTML = unlockCard(rows.length); $('source').textContent = ''; return; }
 
     $('results').innerHTML = rows.map(({ p, prov, f }, i) => {
       const price = f.fixed ? money(f.low) : (f.live && f.low === f.high) ? money(f.low, 2) : range(f);
@@ -398,7 +499,7 @@
       const reportsTag = f.calib && !f.fixed ? `<em class="reports">${f.calib.source === 'mine' ? 'Your reports' : 'Rider reports'} (${f.calib.n})</em>` : '';
       const flag = f.live ? '<em class="live">Live</em>' : reportsTag || ((!f.fixed && p.rates === 'sample') ? '<em class="sample">Estimate</em>' : '');
       return `<li class="ride${i === 0 ? ' best' : ''}">
-        <span class="badge" style="background:${prov.color}">${esc(prov.badge || prov.name[0])}</span>
+        <span class="badge">${esc(prov.badge || prov.name[0])}</span>
         <span class="name">${esc(p.name)}${i === 0 ? '<em>Cheapest</em>' : ''}${flag}</span>
         <span class="price">${price}</span>
         <span class="bar"><i style="left:${(f.low / max * 100).toFixed(1)}%;right:${(100 - f.high / max * 100).toFixed(1)}%"></i></span>
@@ -480,7 +581,7 @@
     reporting = s;
     const prov = PROVIDERS[prod.provider];
     $('report-title').textContent = prov.ask || `What price did ${prov.name} show you?`;
-    $('report-trip').textContent = `For this trip: ${dist(s.km)}, about ${Math.round(s.min)} min. Your answer makes the estimates more accurate for everyone.`;
+    $('report-trip').textContent = `For this trip: ${dist(s.km)}, about ${Math.round(s.min)} min. Your answer makes the estimates more accurate${REPORTS_API ? ' for everyone' : ' on this phone'}.`;
     $('report-product').innerHTML = city.products.filter(p => p.provider === prod.provider)
       .map(p => `<option value="${esc(p.id)}"${p.id === prod.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
     $('report-cur').textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: city.currency, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find(x => x.type === 'currency').value;
@@ -550,4 +651,5 @@
   hint();
   loadCalibration();
   checkPending();
+  startCredits();
 })();

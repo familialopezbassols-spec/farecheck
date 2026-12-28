@@ -22,6 +22,10 @@ window.FARECHECK_CONFIG = {
   // Empty: reports stay on the phone and only correct that phone's own estimates.
   reportsApi: '',
 
+  // Optional: credits (1 credit = 1 taxi and ride price search). Your server's /api address, as above.
+  // Empty: the app is free. Read store/CREDITS-GUIDE.md first. Try it with pretend money: ?credits=test
+  creditsApi: '',
+
   // Optional: your server endpoint for live quotes from partner APIs. See README and server/.
   // Example: '/api/quotes'
   quotesApi: ''

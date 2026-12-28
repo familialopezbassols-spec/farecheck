@@ -25,6 +25,27 @@ window.MAPS = {};
   };
   const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
+  const BACKUP = 'https://nominatim.openstreetmap.org'; // OpenStreetMap's own search, used when Photon is down
+  const getJson = async (url, ms, signal) => {
+    const t = AbortSignal.timeout(ms);
+    const res = await fetch(url, { signal: signal && AbortSignal.any ? AbortSignal.any([signal, t]) : signal || t });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  };
+  let photonDownUntil = 0; // after a failed search, don't make the rider wait for it again for 20 seconds
+
+  // Nominatim's address fields -> the shape fmt() reads
+  const fromBackup = r => {
+    const a = r.address || {};
+    return { lat: +r.lat, lng: +r.lon, p: { name: r.name || '', street: a.road, housenumber: a.house_number, district: a.suburb || a.quarter,
+      city: a.city || a.town || a.village || a.municipality, state: a.state, countrycode: a.country_code?.toUpperCase() } };
+  };
+  const toPlace = ({ lat, lng, p }) => {
+    const { main, rest } = fmt(p), cc = p.countrycode;
+    return { lat, lng, cc, main, rest: [rest, cc && COUNTRY_NAMES[coveredCountry(cc)]].filter(Boolean).join(', '), label: rest ? `${main}, ${rest}` : main };
+  };
+  const covered = x => !x.p.countrycode || coveredCountry(x.p.countrycode);
+
   function fmt(p) {
     const street = p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : '';
     const main = p.name || street || p.city || 'Unnamed place';
@@ -72,29 +93,38 @@ window.MAPS = {};
     async search(q, { center, near, signal }) {
       // location_bias_scale: low favours places nearby, high favours well-known places anywhere.
       const url = `${GEOCODER}/api/?q=${encodeURIComponent(q)}&lat=${center.lat}&lon=${center.lng}&zoom=12&location_bias_scale=${near ? .2 : .5}&limit=15`;
-      const j = await (await fetch(url, { signal })).json();
-      return j.features.filter(f => !f.properties.countrycode || coveredCountry(f.properties.countrycode)).slice(0, 7).map(f => {
-        const { main, rest } = fmt(f.properties);
-        const cc = f.properties.countrycode;
-        return { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], cc, main,
-          rest: [rest, cc && COUNTRY_NAMES[coveredCountry(cc)]].filter(Boolean).join(', '), label: rest ? `${main}, ${rest}` : main };
-      });
+      if (Date.now() < photonDownUntil) throw new Error('search is down');
+      try {
+        const j = await getJson(url, 5000, signal);
+        return j.features.map(f => ({ lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], p: f.properties })).filter(covered).slice(0, 7).map(toPlace);
+      } catch (e) { if (!signal?.aborted) photonDownUntil = Date.now() + 20e3; throw e; }
+    },
+
+    // Only for a search the rider asks for with a tap: Nominatim doesn't allow search-as-you-type.
+    async searchBackup(q, { center }) {
+      const box = [center.lng - 1, center.lat + 1, center.lng + 1, center.lat - 1].join(','); // favours nearby, doesn't limit
+      const j = await getJson(`${BACKUP}/search?format=jsonv2&addressdetails=1&limit=10&viewbox=${box}&q=${encodeURIComponent(q)}`, 8000);
+      return j.map(fromBackup).filter(covered).slice(0, 7).map(toPlace);
     },
 
     async reverse(lat, lng) {
       try {
-        const j = await (await fetch(`${GEOCODER}/reverse?lat=${lat}&lon=${lng}`, { signal: AbortSignal.timeout(6000) })).json();
+        if (Date.now() < photonDownUntil) throw new Error('search is down');
+        const j = await getJson(`${GEOCODER}/reverse?lat=${lat}&lon=${lng}`, 4000);
         const f = j.features && j.features[0];
-        if (!f) return null;
-        const { main, rest } = fmt(f.properties);
-        return { label: rest ? `${main}, ${rest}` : main, cc: f.properties.countrycode };
-      } catch { return null; }
+        return f ? toPlace({ lat, lng, p: f.properties }) : null;
+      } catch {
+        try {
+          const j = await getJson(`${BACKUP}/reverse?format=jsonv2&addressdetails=1&lat=${lat}&lon=${lng}`, 4000);
+          return j.error ? null : toPlace(fromBackup(j));
+        } catch { return null; }
+      }
     },
 
     async route(a, b, mode = 'drive') {
       if (!ROUTERS[mode]) throw new Error('No ' + mode + ' router');
       const url = `${ROUTERS[mode]}/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`;
-      const j = await (await fetch(url)).json();
+      const j = await getJson(url, 9000);
       if (j.code !== 'Ok' || !j.routes.length) throw new Error('No route: ' + j.code);
       const r = j.routes[0];
       return { km: r.distance / 1000, min: r.duration / 60, coords: r.geometry.coordinates.map(([x, y]) => [y, x]), traffic: false };

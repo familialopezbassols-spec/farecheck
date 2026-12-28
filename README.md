@@ -135,12 +135,17 @@ Tap the star in a box to save a place. Every place used in a trip is remembered 
 
 Add a row to `AREAS` in `js/regions.js`: country code, name, centre, radius in km, its `taxi` rates and `source`. Anything left out comes from the country's row in `COUNTRIES`. It appears in the menu automatically. Keys must be 2 to 24 lowercase letters or digits.
 
+## Credits (off by default)
+
+`js/credits.js` and `server/credits.js` can charge 1 credit (1 cent) per ride price search, with Stripe top-ups and a free half hour a day in quiet hours. The app is free while `creditsApi` in `js/config.js` is empty. Setup: [store/CREDITS-GUIDE.md](store/CREDITS-GUIDE.md). Add `?credits=test` to the app's address to try it with pretend money.
+
 ## Free services used when there's no Google key
 
 | Job | Service | Note |
 |---|---|---|
 | Map tiles | OpenStreetMap | Light use only. Use a paid tile provider or Google for launch |
 | Address search | Photon (komoot) | Fair use only |
+| Backup address search | OpenStreetMap Nominatim, only when Photon fails and the rider taps to search | Light use only |
 | Driving route | OSRM demo server | Not for production; no live traffic, so times get a 20% padding |
 | Walking and cycling routes | FOSSGIS OSRM (routing.openstreetmap.de) | Light use only |
 | Public transport | none (estimated) | Use Google for real routes and timetables |

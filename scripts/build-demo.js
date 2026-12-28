@@ -12,7 +12,8 @@ const OUT = path.join(ROOT, 'demo');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'js'), { recursive: true });
 fs.mkdirSync(path.join(OUT, 'icons'), { recursive: true });
-for (const f of ['providers.js', 'regions.js', 'maps.js', 'demo.js', 'app.js']) fs.copyFileSync(path.join(ROOT, 'js', f), path.join(OUT, 'js', f));
+for (const f of ['providers.js', 'regions.js', 'maps.js', 'demo.js', 'credits.js', 'app.js']) fs.copyFileSync(path.join(ROOT, 'js', f), path.join(OUT, 'js', f));
+fs.cpSync(path.join(ROOT, 'vendor'), path.join(OUT, 'vendor'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'icons', 'icon-192.png'), path.join(OUT, 'icons', 'icon-192.png'));
 
 fs.writeFileSync(path.join(OUT, 'styles.css'), fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8') + `
