@@ -29,7 +29,7 @@ Data types:
 
 | Category → type | Collected | Shared | Processed ephemerally? | Required or optional | Purposes |
 |---|---|---|---|---|---|
-| Location → Precise location | Yes | No* | Yes | Optional (only when the user taps "Use my location") | App functionality |
+| Location → Precise location | Yes | No* | Yes | Optional (after the user taps "My location"; then each time the app opens, until they turn it off) | App functionality |
 | Location → Approximate location | Yes | No* | Yes | Optional | App functionality |
 | App activity → Other user-generated content (price reports, safety and comfort stars) | Yes | No | No | Optional (only if the user sends one) | App functionality, Analytics |
 

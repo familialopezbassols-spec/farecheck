@@ -80,8 +80,8 @@
   }
 
   // Exact coordinates are used for the price and the app links; the address is only a label.
-  async function placeAt(role, lat, lng) {
-    const pt = { lat: +lat.toFixed(6), lng: +lng.toFixed(6), label: 'Dropped pin' };
+  async function placeAt(role, lat, lng, label = 'Dropped pin') {
+    const pt = { lat: +lat.toFixed(6), lng: +lng.toFixed(6), label };
     pt.lookup = B.reverse(pt.lat, pt.lng).then(found => {
       if (!found) return;
       pt.label = found.label; pt.cc = found.cc;
@@ -218,22 +218,45 @@
   // in a browser, use the standard web API.
   const NATIVE = !!window.Capacitor?.isNativePlatform?.();
   const NativeGeo = NATIVE && window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin('Geolocation') : null;
-  function getPosition() {
-    const opts = { enableHighAccuracy: true, timeout: 10000 };
-    if (NativeGeo) return NativeGeo.getCurrentPosition(opts);
-    if (!navigator.geolocation) return Promise.reject(new Error('unavailable'));
-    return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, opts));
-  }
-  $('locate').addEventListener('click', async () => {
-    toast('Finding you…');
-    try {
-      const p = await getPosition();
-      placeAt('pickup', p.coords.latitude, p.coords.longitude);
-      view.setView([p.coords.latitude, p.coords.longitude], 16);
-    } catch {
-      toast('Could not get your location. Allow location for Farecheck, or search or tap the map instead.');
+  async function getPosition() {
+    const ask = opts => NativeGeo ? NativeGeo.getCurrentPosition(opts)
+      : new Promise((resolve, reject) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(resolve, reject, opts) : reject(new Error('unavailable')));
+    try { return await ask({ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }); }
+    catch (err) {
+      if (refused(err)) throw err;
+      return ask({ enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }); // indoors, GPS can fail where Wi-Fi works
     }
-  });
+  }
+  const refused = err => err?.code === 1 || /denied/i.test(err?.message || '');
+
+  // "My location": one tap the first time. After that the app finds you by itself each time it opens.
+  const LOCATE = 'farecheck.locate.v1';
+  let locating = false;
+  async function locate(auto) {
+    if (locating) return;
+    locating = true;
+    const btn = $('locate'), was = state.pickup;
+    btn.setAttribute('aria-busy', 'true'); btn.querySelector('span').textContent = 'Finding you…';
+    try {
+      const { coords: { latitude, longitude, accuracy } } = await getPosition();
+      try { localStorage.setItem(LOCATE, '1'); } catch { }
+      if (state.pickup !== was || (auto && $('pickup').value.trim())) return; // you chose or started typing a place meanwhile
+      placeAt('pickup', latitude, longitude, 'My location');
+      if (!state.dropoff) view.setView([latitude, longitude], 16);
+      if (accuracy > 500) toast('This is only roughly where you are. Drag the pin to fix it.', 6000);
+    } catch (err) {
+      if (refused(err)) { try { localStorage.removeItem(LOCATE); } catch { } }
+      if (auto) return;
+      toast(!refused(err) ? 'Could not find you just now. Try again, or type the address.'
+        : NATIVE ? 'Location is off for Farecheck. Turn it on in your phone\u2019s settings, or type the address.'
+        : /iPhone|iPad/.test(navigator.userAgent) ? 'Location is off. On your iPhone open Settings, Privacy & Security, Location Services, Safari Websites. Or type the address.'
+        : 'Location is off for this page. Allow it in your browser\u2019s settings, or type the address.', 8000);
+    } finally {
+      locating = false;
+      btn.removeAttribute('aria-busy'); btn.querySelector('span').textContent = 'My location';
+    }
+  }
+  $('locate').addEventListener('click', () => locate());
 
   $('demand').addEventListener('change', renderResults);
 
@@ -887,10 +910,10 @@
   }
 
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, ms = 2600) {
     const el = $('toast');
     el.textContent = msg; el.classList.add('on');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), ms);
   }
 
   // ---- Installable app: cache the app shell so it opens instantly and offline ----
@@ -904,4 +927,11 @@
   loadCalibration();
   checkPending();
   startCredits();
+  // Find the rider straight away if they have used "My location" before, or already allow it here
+  (async () => {
+    let ok = false;
+    try { ok = localStorage.getItem(LOCATE) === '1'; } catch { }
+    try { ok = (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted' || ok; } catch { }
+    if (ok && !CONFIG.demo && !state.pickup && !$('pickup').value.trim()) locate(true);
+  })();
 })();

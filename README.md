@@ -41,7 +41,7 @@ The app is wrapped for iOS and Android with [Capacitor](https://capacitorjs.com)
 
 - `npm install`, then `npm run sync` copies the web app into both projects. Run it after every change.
 - `npm run ios` / `npm run android` opens Xcode / Android Studio.
-- Inside the app, "Use my location" uses the phone's native location permission.
+- Inside the app, "My location" uses the phone's native location permission.
 - Store materials are in `store/`: listing text in English and Spanish (`LISTING.md`), privacy policy page, privacy questionnaire answers, screenshots and graphics.
 - **`store/RELEASE-GUIDE.md` walks through publishing step by step, including what to fix first.**
 - `scripts/make-art.js` redraws the icon, splash and feature graphic. `scripts/make-screenshots.js` remakes the store screenshots.

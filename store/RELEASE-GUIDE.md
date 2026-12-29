@@ -45,7 +45,7 @@ You need a **Mac** for iOS. Android can be built on Mac, Windows or Linux.
 1. `npm run ios`. This syncs and opens the project in Xcode.
 2. In Xcode, click **App** in the left sidebar → **Signing & Capabilities** → tick "Automatically manage signing" → choose your **Team**.
 3. **General** tab: check the Bundle Identifier, Version `1.0`, Build `1`.
-4. **Try it first:** pick an iPhone simulator at the top and press ▶. Search a trip, tap "Use my location" (Simulator menu → Features → Location to fake one), and tap through the ways to travel.
+4. **Try it first:** pick an iPhone simulator at the top and press ▶. Search a trip, tap "My location" (Simulator menu → Features → Location to fake one), and tap through the ways to travel.
 5. At the top, set the device to **Any iOS Device (arm64)**. Then **Product → Archive**.
 6. When the Organizer window opens: **Distribute App → App Store Connect → Upload**. Keep the defaults.
 7. After about 15 minutes, the build appears in App Store Connect under the app's **TestFlight** tab. Install TestFlight on your iPhone and test it there.
