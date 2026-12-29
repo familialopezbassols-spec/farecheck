@@ -87,5 +87,5 @@
   window.streetFor = key => (PLACES[key] || PLACES[CITIES[key].cc]).split(' ').filter(n => n !== 'cab').map(draw);
   window.DOODLES = { ART, PLACES, draw };
   // The logo: a trip drawn as a tick, from a start ring to an arrival pin. scripts/make-art.js makes the app icons from it.
-  window.LOGO = '<rect width="32" height="32" rx="8.500" fill="#ffcc00"/><g fill="none" stroke="#15171a" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.900" cy="17.200" r="2.300" stroke-width="2.600"/><path d="M10 19.500l4 4.600 7.300-7.100"/></g><path d="M22.200 5a5.300 5.300 0 0 1 5.300 5.300c0 3.200-3 5.400-5.300 8.200-2.300-2.800-5.300-5-5.300-8.200A5.300 5.300 0 0 1 22.200 5z" fill="#15171a"/><circle cx="22.200" cy="10.300" r="1.900" fill="#ffcc00"/>';
+  window.LOGO = '<rect width="32" height="32" rx="8.500" fill="#ffcc00"/><g fill="none" stroke="#15171a" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.900" cy="17.200" r="2.300" stroke-width="2.600"/><path d="M10 19.500l4 4.600 7.300-7.100"/></g><path d="M22.200 5a5.300 5.300 0 0 1 5.300 5.300c0 3-3 5.100-5.300 7.700-2.300-2.600-5.300-4.700-5.300-7.700A5.300 5.300 0 0 1 22.200 5z" fill="#15171a"/><circle cx="22.200" cy="10.300" r="1.900" fill="#ffcc00"/>';
 }

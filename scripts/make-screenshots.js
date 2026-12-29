@@ -4,6 +4,7 @@
  *   npm run build, then:
  *   node scripts/make-screenshots.js          real map and services (run on a computer with internet)
  *   node scripts/make-screenshots.js --mock   stand-in data, no street map (for drafts)
+ *   node scripts/make-screenshots.js --mock-search   real map and routes, for when the free address search is down
  *
  * Output: store/screenshots/iphone-6.9/*.png (1320x2868, App Store)
  *         store/screenshots/android/*.png    (1080x1920, Google Play)
@@ -15,6 +16,7 @@ const fs = require('fs');
 
 const ROOT = path.join(__dirname, '..');
 const MOCK = process.argv.includes('--mock');
+const MOCK_SEARCH = process.argv.includes('--mock-search'); // real map and routes, stand-in address search
 const APP = 'file://' + path.join(ROOT, 'www', 'index.html'); // the packed app: run `npm run build` first
 if (!fs.existsSync(path.join(ROOT, 'www', 'index.html'))) { console.error('Run `npm run build` first.'); process.exit(1); }
 
@@ -49,6 +51,7 @@ async function mock(pg) {
       const q = new URL(u).searchParams.get('q').toLowerCase();
       return r.fulfill({ json: { features: PLACES.filter(p => p.name.toLowerCase().includes(q.slice(0, 6))).map(p => ({ geometry: { coordinates: [p.lng, p.lat] }, properties: p })) } });
     }
+    if (MOCK_SEARCH) return r.continue();
     if (u.includes('/route/v1/')) {
       const [a, b] = u.split('/driving/')[1].split('?')[0].split(';').map(s => s.split(',').map(Number));
       const km = Math.hypot(a[0] - b[0], (a[1] - b[1]) * 1.3) * 85;
@@ -63,7 +66,7 @@ async function mock(pg) {
 async function shoot(browser, t, scene) {
   const ctx = await browser.newContext({ viewport: t.phone, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   const pg = await ctx.newPage();
-  if (MOCK) await mock(pg);
+  if (MOCK || MOCK_SEARCH) await mock(pg);
   await pg.goto(APP);
   await pg.waitForSelector('.leaflet-container');
   for (const [role, q] of scene.trip) {

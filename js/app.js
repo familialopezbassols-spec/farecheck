@@ -177,6 +177,7 @@
       if (q.length < 3) return showStored(q);
       timer = setTimeout(async () => {
         const mine = ctrl = new AbortController();
+        const slow = setTimeout(() => { if (!mine.signal.aborted) { items = [...storedFor(q, role), { info: 'Searching…' }]; sel = -1; draw(); } }, 800);
         try {
           const other = state[role === 'pickup' ? 'dropoff' : 'pickup'];
           const found = await B.search(q, { center: other || view.center(), near: !!other, signal: mine.signal });
@@ -186,6 +187,7 @@
           if (!items.length) items = [NOTHING];
           sel = -1; draw();
         } catch { if (!mine.signal.aborted && document.activeElement === input) offerBackup(q); }
+        finally { clearTimeout(slow); }
       }, 300);
     });
     input.addEventListener('keydown', e => {
