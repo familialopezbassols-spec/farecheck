@@ -23,6 +23,7 @@ window.MAPS = {};
     walk: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving',
     bike: 'https://routing.openstreetmap.de/routed-bike/route/v1/driving'
   };
+  const TAXI = '<svg viewBox="0 0 26 26" width="34" height="34" aria-hidden="true"><rect x="7" y="2" width="12" height="22" rx="4.500" fill="#fc0" stroke="#15171a" stroke-width="1.800"/><path d="M9 9.500c2.500-1.300 5.500-1.300 8 0l-.8 2.500H9.800zM9.800 18.500h6.400l.8 2c-2.500.9-5.500.9-8 0z" fill="#15171a"/><rect x="10.500" y="13.800" width="5" height="2.600" rx=".8" fill="#fff" stroke="#15171a"/></svg>';
   const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
   const BACKUP = 'https://nominatim.openstreetmap.org'; // OpenStreetMap's own search, used when Photon is down
@@ -32,7 +33,7 @@ window.MAPS = {};
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
   };
-  let photonDownUntil = 0; // after a failed search, don't make the rider wait for it again for 20 seconds
+  let photonDownUntil = 0; // after a failed search, don't make the rider wait for it again for two minutes
 
   // Nominatim's address fields -> the shape fmt() reads
   const fromBackup = r => {
@@ -80,7 +81,7 @@ window.MAPS = {};
           markers[role] = m;
         },
         removeMarker(role) { if (markers[role]) { map.removeLayer(markers[role]); delete markers[role]; } },
-        drawRoute(coords, dashed, color = '#ffcc00') {
+        drawRoute(coords, dashed, color = '#ffcc00', taxi = false) {
           this.clearRoute();
           // A dark edge under the colour, so the route reads on any street
           line = L.layerGroup([L.polyline(coords, { color: '#15171a', weight: 8, dashArray: dashed ? '1 12' : null }),
@@ -88,6 +89,26 @@ window.MAPS = {};
           const bounds = L.latLngBounds(coords);
           // Room above for the pins and their names
           move(() => map.fitBounds(bounds, { paddingTopLeft: [44, 84], paddingBottomRight: [68, 40], animate: false }));
+          if (taxi && !dashed && !matchMedia('(prefers-reduced-motion:reduce)').matches) this.driveTaxi(coords);
+        },
+        // A little taxi, seen from above, drives the route once
+        driveTaxi(coords) {
+          const at = [0]; for (let i = 1; i < coords.length; i++) at.push(at[i - 1] + map.distance(coords[i - 1], coords[i]));
+          const total = at[at.length - 1]; if (!total) return;
+          const car = L.marker(coords[0], { interactive: false, keyboard: false, zIndexOffset: -500, icon: L.divIcon({ className: 'taxi', iconSize: [34, 34], html: TAXI }) }).addTo(line);
+          const mine = line, ms = Math.min(6000, 2600 + total / 6), t0 = performance.now(); let i = 1, turn = null;
+          const step = now => {
+            if (line !== mine) return; // another route is being shown
+            const x = Math.min(1, Math.max(0, now - t0) / ms), d = total * (x < .5 ? 2 * x * x : 1 - 2 * (1 - x) ** 2);
+            while (i < coords.length - 1 && at[i] < d) i++;
+            const a = coords[i - 1], b = coords[i], k = Math.min(1, (d - at[i - 1]) / (at[i] - at[i - 1] || 1));
+            car.setLatLng([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]);
+            const p = map.latLngToLayerPoint(a), q = map.latLngToLayerPoint(b), want = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI + 90;
+            turn = turn === null ? want : turn + ((want - turn + 540) % 360 - 180) * .3; // turns the short way, softly
+            const el = car.getElement()?.firstElementChild; if (el) el.style.transform = `rotate(${turn}deg)`;
+            if (x < 1) requestAnimationFrame(step); else mine.removeLayer(car);
+          };
+          requestAnimationFrame(step);
         },
         clearRoute() { if (line) { map.removeLayer(line); line = null; } },
         center() { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; }
@@ -99,9 +120,9 @@ window.MAPS = {};
       const url = `${GEOCODER}/api/?q=${encodeURIComponent(q)}&lat=${center.lat}&lon=${center.lng}&zoom=12&location_bias_scale=${near ? .2 : .5}&limit=15`;
       if (Date.now() < photonDownUntil) throw new Error('search is down');
       try {
-        const j = await getJson(url, 5000, signal);
+        const j = await getJson(url, 4000, signal);
         return j.features.map(f => ({ lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], p: f.properties })).filter(covered).slice(0, 7).map(toPlace);
-      } catch (e) { if (!signal?.aborted) photonDownUntil = Date.now() + 20e3; throw e; }
+      } catch (e) { if (!signal?.aborted) photonDownUntil = Date.now() + 120e3; throw e; }
     },
 
     // Only for a search the rider asks for with a tap: Nominatim doesn't allow search-as-you-type.

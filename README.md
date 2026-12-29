@@ -16,6 +16,8 @@ No rider accounts or passwords are involved.
 
 ## "What did it cost?" price reports
 
+Farecheck shows only real ride prices by default (`estimates: false` in `js/config.js`): official flat fares, live quotes and prices the rider types in. Add `?estimates=1` to the address to see the estimates this section describes.
+
 After a rider opens a ride app and comes back to Farecheck, it asks what price the app showed. Every ride also has a "What did it cost?" link. Reports make the estimates more accurate:
 
 - **Without a server** (`reportsApi: ''` in `js/config.js`): reports stay on the phone and correct only that rider's own estimates, tagged "Your reports (N)".

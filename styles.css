@@ -62,7 +62,14 @@ h1 small{display:block;margin-top:3px;font-size:13px;font-weight:500;letter-spac
 @keyframes drive{from{transform:translateX(-440px)}}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:36px 0 12px}
 .head .section{margin:0}
+#rides-head,#summary .head{align-items:center}
 .head p{font-size:14px;margin-top:2px}
+.head .mark{margin-right:auto}
+#company-slot .field{display:block}
+#company-slot label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#company-slot select{appearance:none;-webkit-appearance:none;min-height:44px;max-width:150px;padding:0 32px 0 14px;border:1px solid var(--rule);border-radius:12px;background:none;font-size:16px;font-weight:600;text-overflow:ellipsis}
+#company-slot select option{background:var(--bg)}
+#company-slot .field::after{content:"";position:absolute;right:14px;top:17px;width:7px;height:7px;border:solid var(--ink);border-width:0 1.500px 1.500px 0;transform:rotate(45deg);pointer-events:none}
 .head .doodle{width:42px;height:42px;margin:-8px 4px -4px 0}
 .end{display:flex;justify-content:center;gap:22px;margin:36px 0 8px;opacity:.55}
 .end .doodle{width:30px;height:30px}
@@ -99,11 +106,12 @@ h1 small{display:block;margin-top:3px;font-size:13px;font-weight:500;letter-spac
 .suggest li.info:hover{background:none}
 .suggest .tag{float:right;font-size:13px;color:var(--soft);margin-left:8px}
 
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}
-.opts label{font-size:13px;color:var(--soft)}
-.opts select{appearance:none;-webkit-appearance:none;width:100%;min-height:44px;padding:0 20px 0 0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font-size:16px;font-weight:600;text-overflow:ellipsis}
+.opts{display:grid;gap:0}
+.opts .field{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;border-bottom:1px solid var(--rule)}
+.opts label{font-size:15px;color:var(--soft)}
+.opts select{appearance:none;-webkit-appearance:none;width:100%;min-height:44px;padding:0 22px 0 0;border:0;border-radius:0;background:none;font-size:16px;font-weight:600;text-align-last:right;text-overflow:ellipsis}
 .opts select option{background:var(--bg)}
-.opts .field::after{content:"";position:absolute;right:4px;bottom:19px;width:7px;height:7px;border:solid var(--ink);border-width:0 1.500px 1.500px 0;transform:rotate(45deg);pointer-events:none}
+.opts .field::after{content:"";position:absolute;right:4px;top:17px;width:7px;height:7px;border:solid var(--ink);border-width:0 1.500px 1.500px 0;transform:rotate(45deg);pointer-events:none}
 #search{min-height:54px;border:0;border-radius:14px;background:var(--yellow);color:var(--on-yellow);font-size:17px;font-weight:600;transition:filter .15s}
 #search:hover{filter:brightness(.96)}
 .hint{margin:14px 0 0;color:var(--soft);font-size:14px}
@@ -111,6 +119,17 @@ h1 small{display:block;margin-top:3px;font-size:13px;font-weight:500;letter-spac
 .notice{margin:0;padding:14px;border-radius:14px;background:var(--field);font-size:15px;list-style:none}
 .warn{margin:8px 0 0;font-size:14px;color:var(--soft)}
 .loading{color:var(--soft);font-size:14px;padding:14px 0}
+
+.has-trip #search,.has-trip #hint,.has-trip .opts:not(:has(>.field:not([hidden]))){display:none}
+.quick{margin-top:22px}
+.quick h2{margin:0 0 2px;font-size:14px;font-weight:500;color:var(--soft)}
+.quick ul{list-style:none;margin:0;padding:0}
+.quick button{display:grid;grid-template-columns:22px minmax(0,1fr);gap:14px;align-items:center;width:100%;min-height:56px;padding:6px 0;border:0;background:none;text-align:left}
+.quick li+li button{border-top:1px solid var(--rule)}
+.quick svg{color:var(--soft)}
+.quick b,.quick small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.quick b{font-weight:600;line-height:1.3}
+.quick small{font-size:13px;color:var(--soft);line-height:1.3}
 
 /* ---- ways to get there ---- */
 .modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:0 -8px}
@@ -122,6 +141,11 @@ h1 small{display:block;margin-top:3px;font-size:13px;font-weight:500;letter-spac
 .mode.on{background:var(--field)}
 .mode.on::after{content:"";position:absolute;left:50%;bottom:0;width:22px;height:3px;margin-left:-11px;border-radius:2px;background:var(--c)}
 .mode em{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:600}
+.modes.wait .mode{gap:9px;padding-top:22px}
+.modes.wait i{display:block;width:44px;height:12px;border-radius:6px;background:var(--field);animation:wait 1.200s ease-in-out infinite alternate}
+.modes.wait i:first-child{width:24px;height:22px}
+.modes.wait .mode:nth-child(2n) i{animation-delay:.25s}
+@keyframes wait{to{background:var(--rule)}}
 .mode-detail{font-size:14px;margin:12px 0 0;color:var(--soft)}
 .mode-detail b{color:var(--ink);font-weight:600}
 
@@ -141,7 +165,7 @@ h1 small{display:block;margin-top:3px;font-size:13px;font-weight:500;letter-spac
 /* ---- kind of car, and how to sort ---- */
 .types{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px;border-bottom:1px solid var(--rule)}
 .types::-webkit-scrollbar{display:none}
-.types button{flex:none;min-height:44px;padding:0;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-size:16px;font-weight:500}
+.types button{min-width:44px;flex:none;min-height:44px;padding:0;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-size:16px;font-weight:500}
 .types button[aria-pressed=true]{color:var(--ink);font-weight:600;border-color:var(--yellow)}
 .types button:focus-visible,.sorts button:focus-visible{outline-offset:-2px}
 .type-note{font-size:14px;margin:12px 0 0}
@@ -150,20 +174,23 @@ h1 small{display:block;margin-top:3px;font-size:13px;font-weight:500;letter-spac
 .sorts button[data-sort=price]{grid-column:1/-1;min-height:54px;color:var(--ink);background:var(--field);font:700 23px/1 var(--num)}
 .sorts button[aria-pressed=true]{background:light-dark(#15171a,#f2f1ed);color:var(--bg)}
 .real{display:grid;gap:10px;margin-top:16px;font-size:14px;color:var(--soft)}
-.real button{color:var(--ink)}
+.real button{border:0;color:var(--on-yellow);background:var(--yellow)}
 .real b{color:var(--ink);font-weight:600}
-.real button,.plain{min-height:48px;padding:0 16px;border:1.500px solid var(--ink);border-radius:14px;background:none;font-size:16px;font-weight:600}
+.plain{border:1.500px solid var(--ink);background:none}
+.real button,.plain{min-height:50px;padding:0 16px;border-radius:14px;font-size:16px;font-weight:600}
 
 /* ---- rides: a plain list, the cheapest has the yellow tag and the solid button ---- */
 #results{list-style:none;margin:12px 0 0;padding:0}
-.ride{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:14px;align-items:center;padding:18px 0 10px;border-bottom:1px solid var(--rule)}
+.ride{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-rows:auto 1fr auto;column-gap:14px;row-gap:4px;padding:16px 0;border-bottom:1px solid var(--rule)}
 .badge{grid-row:1/3;align-self:start;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--b);font-weight:700}
 .name{display:contents}
-.name b{grid-column:2;font-size:17px;font-weight:600;line-height:1.25}
-.price{grid-column:3;grid-row:1;font:700 23px/1.1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.name b{grid-column:2;align-self:baseline;padding-top:10px;font-size:17px;font-weight:600;line-height:1.25}
+.name b::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 9px;border:solid var(--soft);border-width:0 1.500px 1.500px 0;transform:rotate(45deg);transition:transform .15s}
+.ride:has(.info[open]) .name b::after{transform:rotate(225deg);margin-bottom:0}
+.price{grid-column:3;grid-row:1;align-self:baseline;font:700 23px/1.1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .price small{font:500 15px/1.3 Barlow,system-ui,sans-serif;color:var(--soft)}
-.get{min-height:44px;margin:-10px 0;padding:0;border:0;background:none;font:600 16px/1 Barlow,system-ui,sans-serif;text-decoration:underline 3px var(--yellow);text-underline-offset:6px}
-.meta{grid-column:2/4;font-size:14px;line-height:1.45;color:var(--soft)}
+.get{position:relative;z-index:2;min-height:44px;margin:-10px 0 -8px;padding:0;border:0;background:none;font:600 16px/1 Barlow,system-ui,sans-serif;text-decoration:underline 3px var(--yellow);text-underline-offset:6px}
+.meta{grid-column:2;grid-row:2;font-size:14px;line-height:1.45;color:var(--soft)}
 .meta small{display:inline-block;font-size:inherit}
 .meta .cars{display:block}
 .meta em{display:inline-block;margin:2px 7px 2px 0;font-style:normal;font-weight:600;color:var(--ink)}
@@ -171,18 +198,19 @@ h1 small{display:block;margin-top:3px;font-size:13px;font-weight:500;letter-spac
 .meta em.sample::after{content:" · ";white-space:pre}
 .meta em.top1{padding:0 7px;border-radius:5px;background:var(--yellow);color:var(--on-yellow)}
 .meta em.live,.meta em.quick{padding:0 6px;border:1px solid var(--ink);border-radius:5px;line-height:1.4}
-.fix{display:block}
-.go{grid-column:3;grid-row:3;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:12px;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
-.ride .go{margin-top:6px;align-self:start}
+.fix{display:block;position:relative;z-index:2;width:max-content}
+.go{grid-column:3;grid-row:2;position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:12px;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
+.ride .go{margin-top:6px;align-self:end;justify-self:end;padding:0 14px}
 .ride.best .price{font-size:32px;line-height:1}
 .ride.best .go{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.info{grid-column:2/3;grid-row:3;margin-top:6px;align-self:start}
-.info[open]{grid-column:2/4}
-.info summary{display:inline-flex;align-items:center;min-height:44px;padding-right:12px;font-size:14px;font-weight:500;color:var(--soft);cursor:pointer;list-style:none}
+.info{grid-column:2/4;grid-row:3}
+.info>:not(summary){position:relative;z-index:2}
+/* the whole row opens the details; the buttons sit above it */
+.info summary{position:absolute;z-index:1;inset:0 0 auto;height:min(100%,104px);border-radius:12px;font-size:0;cursor:pointer;list-style:none}
+.info summary+*{margin-top:12px}
 summary::-webkit-details-marker{display:none}
-.info summary::after,.about summary::after{content:"";width:6px;height:6px;margin:-3px 0 0 8px;border:solid currentColor;border-width:0 1.500px 1.500px 0;transform:rotate(45deg)}
-.info[open] summary::after,.about[open] summary::after{transform:rotate(225deg);margin-top:3px}
-.info[open] summary{margin-bottom:6px}
+.about summary::after{content:"";width:6px;height:6px;margin:-3px 0 0 8px;border:solid currentColor;border-width:0 1.500px 1.500px 0;transform:rotate(45deg)}
+.about[open] summary::after{transform:rotate(225deg);margin-top:3px}
 .sub{margin:0 0 8px;font-size:14px;color:var(--soft)}
 .sub b{color:var(--ink);font-weight:600}
 .report-link{min-height:44px;padding:0;border:0;background:none;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
@@ -201,6 +229,7 @@ summary::-webkit-details-marker{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(.3) brightness(.85)}}
 .leaflet-container{font-family:inherit}
 #map .leaflet-bar{border:0;border-radius:12px;overflow:hidden;box-shadow:0 1px 6px rgb(0 0 0/.18)}
+#map .leaflet-bar a:hover{background:#f5f5f2}
 #map .leaflet-bar a{width:40px;height:40px;font:400 22px/40px Barlow,system-ui,sans-serif;color:#15171a;border-color:#e6e6e3}
 /* start: yellow pin with a ring. arrival: black pin with a flag. Each says which it is. */
 .pin{background:none;border:0;display:flex!important;justify-content:center}
@@ -217,6 +246,15 @@ summary::-webkit-details-marker{display:none}
 .sheet-card h2{margin:0;font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
 .sheet-card label{margin-top:8px;font-size:14px;color:var(--soft)}
 .sheet-card input,.sheet-card select{width:100%;min-height:50px;padding:0 14px;border:1px solid var(--rule);border-radius:12px;background:var(--field);font-size:16px}
+.asks{margin-top:8px}
+.ask,.ask-head{display:grid;grid-template-columns:minmax(0,1fr) 96px 72px;gap:8px;align-items:center}
+.ask-head{margin:0 0 6px;font-size:13px;color:var(--soft)}
+.ask-head span+span{padding-left:14px}
+.ask{padding:4px 0}
+.ask span{font-weight:600;line-height:1.25}
+.ask input{text-align:left;font-weight:600;font-variant-numeric:tabular-nums}
+.ask input::placeholder{color:var(--soft);font-weight:400;opacity:.7}
+input[aria-invalid=true]{border-color:light-dark(#b42318,#ff9d92)!important}
 .money{display:flex;align-items:center;gap:10px}
 .money span{font-weight:600;font-size:18px}
 .actions{display:flex;gap:10px;margin-top:10px}
@@ -253,15 +291,17 @@ summary::-webkit-details-marker{display:none}
 .ad-body{display:grid;gap:8px}
 .ad-body p{margin:0}
 
-#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:4000;transform:translateX(-50%);padding:11px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast{position:fixed;width:max-content;max-width:min(420px,calc(100vw - 40px));left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:4000;transform:translateX(-50%);padding:11px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 
 /* ---- phones ---- */
 @media (max-width:800px){
   .app{grid-template-columns:minmax(0,1fr);grid-template-rows:38vh auto;height:auto;min-height:100%}
-  #map{grid-row:1;height:38vh}
+  /* the map stays put and the page slides over it, like a sheet */
+  #map{grid-area:1/1/3/2;align-self:start;position:sticky;top:0;height:38vh}
+  .panel{min-height:100svh} /* always, so nothing moves under a finger when a text box closes */
   #map .leaflet-bottom{bottom:20px}
-  .panel{grid-row:2;position:relative;z-index:1;margin-top:-20px;padding-top:16px;border-right:0;border-radius:20px 20px 0 0}
+  .panel{grid-area:2/1;position:relative;z-index:1;margin-top:-20px;padding-top:16px;border-right:0;border-radius:20px 20px 0 0}
 }
 @media (max-width:374px){
   .panel{padding-inline:16px}.types{margin-inline:-16px;padding-inline:16px}
@@ -271,4 +311,25 @@ summary::-webkit-details-marker{display:none}
   .ride{grid-template-columns:38px minmax(0,1fr) auto;column-gap:10px}.badge{width:38px;height:38px}
   .modes{margin:0 -10px}.mode b{font-size:16px}.mode .mp{font-size:13px}
 }
+@media (hover:none){.icon:hover{color:var(--soft)}.swap:hover{color:var(--ink)}#search:hover{filter:none}}
+:is(#search,.go,.real button,.plain,.open-app,.actions button,.sorts button,.mode,.quick button,.get,.icon,.find):active{opacity:.6}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* a message must not cover the buttons of an open sheet */
+body:has(.sheet:not([hidden])) #toast{top:calc(16px + env(safe-area-inset-top));bottom:auto}
+@media (prefers-color-scheme:dark){
+  #map .leaflet-bar a,#map .leaflet-bar a:hover{color:#fff;background:#26282a;border-color:#3a3d40}
+  #map .leaflet-control-attribution{color:#c9c9c5;background:#17181acc}
+  #map .leaflet-control-attribution a{color:#fff}
+}
+
+/* share, split, and the taxi on the route */
+.share{display:flex;align-items:center;gap:6px;min-height:44px;margin-right:-4px;padding:0 4px;border:0;background:none;font-size:15px;font-weight:600}
+.people{display:grid;grid-template-columns:1fr 44px 28px 44px;align-items:center;margin-top:14px;font-size:15px;color:var(--soft)}
+.people b{color:var(--ink);font-weight:600}
+.people button{width:44px;height:44px;padding:0;border:1px solid var(--rule);border-radius:50%;background:none;font-size:22px;line-height:1}
+.people button:disabled{color:var(--soft);opacity:.45}
+.people output{text-align:center;font:700 19px/1 var(--num);color:var(--ink)}
+.price .each{display:block;margin-top:3px;color:var(--ink)}
+.taxi{pointer-events:none}
+.taxi svg{display:block;transform-origin:50% 50%;filter:drop-shadow(0 0 1.500px #fff) drop-shadow(0 0 1.500px #fff) drop-shadow(0 2px 3px #0007)}

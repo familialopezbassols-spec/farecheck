@@ -35,7 +35,7 @@ const jobs = [
     <div style="width:1024px;height:500px;background:${YELLOW};display:flex;align-items:center;gap:56px;padding:0 72px;box-sizing:border-box;font-family:Barlow,Inter,system-ui,sans-serif;color:${INK}">
       <svg width="250" height="250" viewBox="40 40 432 432" style="flex:none">${mark(false)}</svg>
       <div><div style="font-size:84px;font-weight:700;letter-spacing:-2px;line-height:1">Farecheck</div>
-      <div style="font-size:36px;line-height:1.25;margin-top:20px;opacity:.85">Taxi, ride, metro, bike or walk.<br>See every price for your trip.</div></div>
+      <div style="font-size:36px;line-height:1.25;margin-top:20px;opacity:.85">Taxi, ride, metro, bike or walk.<br>Compare every way across town.</div></div>
     </div>` }
 ];
 

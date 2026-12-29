@@ -102,7 +102,7 @@ const ipOf = req => (process.env.TRUST_PROXY === '1' && (req.headers['x-forwarde
 const ADS = require('../js/ads');
 const credits = require('./credits')({ dataDir: DATA_DIR });
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png',
   '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
 function readRaw(req) {
@@ -204,7 +204,7 @@ async function handle(req, res) {
   // Static files: only the web app itself, never the server's data, its code or the git history.
   let urlPath; try { urlPath = decodeURIComponent(req.url.split('?')[0]); } catch { return send(res, 400, { error: 'Bad address' }); }
   const file = path.join(ROOT, urlPath === '/' ? 'index.html' : urlPath);
-  if (!/^(index\.html|styles\.css|sw\.js|manifest\.webmanifest|(js|icons|vendor)\/.+|store\/privacy-policy\.html)$/.test(path.relative(ROOT, file).split(path.sep).join('/'))) { res.writeHead(403); return res.end(); }
+  if (!/^(index\.html|styles\.css|sw\.js|manifest\.webmanifest|(js|icons|vendor|fonts)\/.+|store\/privacy-policy\.html)$/.test(path.relative(ROOT, file).split(path.sep).join('/'))) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
