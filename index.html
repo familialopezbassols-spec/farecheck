@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Farecheck – compare ride prices</title>
 <meta name="description" content="Compare Uber, Bolt, Lyft, DiDi, FREENOW, Cabify and taxi prices for the same trip anywhere in Europe, the United States or Mexico, next to public transport, bike and walking.">
-<meta name="theme-color" content="#0b5d63">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#17181a" media="(prefers-color-scheme:dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -19,19 +20,20 @@
 <div class="app">
   <aside class="panel">
     <header class="top">
-      <h1><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--deep)"/><path d="M11.5 19.5 20 11" stroke="#fff" stroke-width="2.4" stroke-dasharray="0 4" stroke-linecap="round"/><circle cx="9.5" cy="21.5" r="3.2" fill="none" stroke="#fff" stroke-width="2.4"/><rect x="18.5" y="6.5" width="7" height="7" rx="1.8" fill="var(--free)"/></svg>Farecheck</h1>
+      <h1><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect width="32" height="32" rx="8.500" fill="#ffcc00"/><g fill="none" stroke="#15171a" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.900" cy="17.200" r="2.300" stroke-width="2.600"/><path d="M10 19.500l4 4.600 7.300-7.100"/></g><path d="M22.200 5a5.300 5.300 0 0 1 5.300 5.300c0 3.200-3 5.400-5.300 8.200-2.300-2.800-5.300-5-5.300-8.200A5.300 5.300 0 0 1 22.200 5z" fill="#15171a"/><circle cx="22.200" cy="10.300" r="1.900" fill="#ffcc00"/></svg><span>Farecheck <small>beta</small></span></h1>
       <label class="sr" for="city">City or country</label>
       <div class="place"><span id="landmark" class="landmark"></span><select id="city"></select><span id="place-name" aria-hidden="true"></span></div>
     </header>
 
     <div id="credits" class="credits" hidden></div>
 
+    <div id="street" class="street" aria-hidden="true"></div>
     <form id="trip" autocomplete="off">
       <div class="route">
       <div class="field addr">
         <label class="sr" for="pickup">Pickup</label>
         <div class="box">
-          <span class="dot pickup" aria-hidden="true"></span>
+          <span class="dot" data-pin="pickup" aria-hidden="true"></span>
           <input id="pickup" data-role="pickup" placeholder="Where from?" spellcheck="false">
           <button type="button" id="pickup-star" class="icon star" aria-pressed="false" title="Save this place" aria-label="Save this place" hidden>
             <svg viewBox="0 0 24 24" width="20" height="20"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="var(--fill,none)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -50,7 +52,7 @@
       <div class="field addr">
         <label class="sr" for="dropoff">Destination</label>
         <div class="box">
-          <span class="dot dropoff" aria-hidden="true"></span>
+          <span class="dot" data-pin="dropoff" aria-hidden="true"></span>
           <input id="dropoff" data-role="dropoff" placeholder="Where to?" spellcheck="false">
           <button type="button" id="dropoff-star" class="icon star" aria-pressed="false" title="Save this place" aria-label="Save this place" hidden>
             <svg viewBox="0 0 24 24" width="20" height="20"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="var(--fill,none)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -94,6 +96,7 @@
     <div id="types" hidden></div>
     <ol id="results"></ol>
 
+    <div id="end" class="end" aria-hidden="true"></div>
     <p class="note">Prices are estimates, shown as a range because app prices change with demand. The exact price is in each app. <span id="independent">Farecheck is independent and isn't connected to any of these companies.</span></p>
     <details class="about"><summary>Where these prices come from</summary><p id="source"></p></details>
   </aside>
@@ -166,6 +169,7 @@
 <script src="js/regions.js"></script>
 <script src="js/rides.js"></script>
 <script src="js/landmarks.js"></script>
+<script src="js/doodles.js"></script>
 <script src="js/bikes.js"></script>
 <script src="js/apps.js"></script>
 <script src="js/maps.js"></script>

@@ -117,7 +117,7 @@
       const view = await MAPS.osm.createMap(el, center, zoom, { tiles: false });
       // Small labelled dots for the built-in places, so there's something to aim at.
       const labels = PLACES.map(p => {
-        const dot = L.circleMarker([p.lat, p.lng], { radius: 4, weight: 1, color: '#0b5d63', fillOpacity: .5, interactive: false })
+        const dot = L.circleMarker([p.lat, p.lng], { radius: 4, weight: 1, color: '#62666c', fillOpacity: .5, interactive: false })
           .bindTooltip(p.main, { permanent: true, direction: 'right', offset: [10, 0], className: 'demo-label' })
           .addTo(view.leaflet);
         return dot.getTooltip();

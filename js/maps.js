@@ -58,9 +58,10 @@ window.MAPS = {};
     supportsTransit: false, // no free public-transport router; the app estimates it
 
     async createMap(el, center, zoom, { tiles = true } = {}) {
-      const map = L.map(el, { zoomControl: true }).setView(center, zoom);
+      const map = L.map(el, { zoomControl: false }).setView(center, zoom);
       if (tiles) L.tileLayer(TILES, { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
-      const icon = role => L.divIcon({ className: 'pin ' + role, html: '<span></span>', iconSize: [28, 28], iconAnchor: [14, 14] });
+      const icon = role => L.divIcon({ className: 'pin ' + role, html: `${PINS[role]}<b>${PIN_NAMES[role]}</b>`, iconSize: [38, 47], iconAnchor: [19, 46] });
+      L.control.zoom({ position: 'topright' }).addTo(map);
       const markers = {};
       let line = null;
       // Leaflet drops a move requested while a zoom is animating, so hold the newest one until it ends.
@@ -74,16 +75,19 @@ window.MAPS = {};
         onClick: fn => map.on('click', e => fn(e.latlng.lat, e.latlng.lng)),
         setMarker(role, pt, onDrag) {
           if (markers[role]) return markers[role].setLatLng([pt.lat, pt.lng]);
-          const m = L.marker([pt.lat, pt.lng], { icon: icon(role), draggable: true, title: role === 'pickup' ? 'Pickup' : 'Destination' }).addTo(map);
+          const m = L.marker([pt.lat, pt.lng], { icon: icon(role), draggable: true, title: PIN_NAMES[role] }).addTo(map);
           m.on('dragend', () => { const ll = m.getLatLng(); onDrag(ll.lat, ll.lng); });
           markers[role] = m;
         },
         removeMarker(role) { if (markers[role]) { map.removeLayer(markers[role]); delete markers[role]; } },
-        drawRoute(coords, dashed, color = '#0b5d63') {
+        drawRoute(coords, dashed, color = '#ffcc00') {
           this.clearRoute();
-          line = L.polyline(coords, { color, weight: 5, opacity: .85, dashArray: dashed ? '6 8' : null }).addTo(map);
-          const bounds = line.getBounds();
-          move(() => map.fitBounds(bounds, { padding: [48, 48], animate: false }));
+          // A dark edge under the colour, so the route reads on any street
+          line = L.layerGroup([L.polyline(coords, { color: '#15171a', weight: 8, dashArray: dashed ? '1 12' : null }),
+            L.polyline(coords, { color, weight: 4, dashArray: dashed ? '1 12' : null })]).addTo(map);
+          const bounds = L.latLngBounds(coords);
+          // Room above for the pins and their names
+          move(() => map.fitBounds(bounds, { paddingTopLeft: [44, 84], paddingBottomRight: [68, 40], animate: false }));
         },
         clearRoute() { if (line) { map.removeLayer(line); line = null; } },
         center() { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; }
@@ -183,19 +187,19 @@ window.MAPS = {};
       });
       const markers = {};
       let line = null;
-      const pinEl = role => { const d = document.createElement('div'); d.className = 'pin gpin ' + role; d.innerHTML = '<span></span>'; return d; };
+      const pinEl = role => { const d = document.createElement('div'); d.className = 'pin gpin ' + role; d.innerHTML = `${PINS[role]}<b>${PIN_NAMES[role]}</b>`; return d; };
       return {
         setView(c, z) { map.setCenter({ lat: c[0], lng: c[1] }); map.setZoom(z); },
         onClick: fn => map.addListener('click', e => e.latLng && fn(e.latLng.lat(), e.latLng.lng())),
         setMarker(role, pt, onDrag) {
           const position = { lat: pt.lat, lng: pt.lng };
           if (markers[role]) { markers[role].position = position; return; }
-          const m = new AdvancedMarkerElement({ map, position, content: pinEl(role), gmpDraggable: true, title: role === 'pickup' ? 'Pickup' : 'Destination' });
+          const m = new AdvancedMarkerElement({ map, position, content: pinEl(role), gmpDraggable: true, title: PIN_NAMES[role] });
           m.addListener('dragend', () => { const p = ll(m.position); onDrag(p.lat, p.lng); });
           markers[role] = m;
         },
         removeMarker(role) { if (markers[role]) { markers[role].map = null; delete markers[role]; } },
-        drawRoute(coords, dashed, color = '#0b5d63') {
+        drawRoute(coords, dashed, color = '#ffcc00') {
           this.clearRoute();
           const path = coords.map(([lat, lng]) => ({ lat, lng }));
           line = new Polyline({
@@ -204,7 +208,7 @@ window.MAPS = {};
           });
           const b = new LatLngBounds();
           path.forEach(p => b.extend(p));
-          map.fitBounds(b, 48);
+          map.fitBounds(b, { top: 84, right: 44, bottom: 40, left: 44 });
         },
         clearRoute() { if (line) { line.setMap(null); line = null; } },
         center() { return ll(map.getCenter()); }

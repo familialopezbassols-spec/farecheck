@@ -88,8 +88,8 @@ async function frame(browser, t, scene, png) {
   const band = Math.round(t.H * 0.17), pad = Math.round(t.W * 0.07);
   const shotW = t.W - pad * 2, shotH = Math.round(shotW * t.phone.height / t.phone.width);
   await pg.setContent(`<html><body style="margin:0">
-    <div style="width:${t.W}px;height:${t.H}px;background:#0b5d63;position:relative;overflow:hidden;font-family:Inter,system-ui,sans-serif">
-      <div style="height:${band}px;display:grid;place-items:center;text-align:center;color:#fff;font-weight:700;font-size:${Math.round(t.W * 0.058)}px;line-height:1.15;padding:0 ${pad}px">${scene.caption}</div>
+    <div style="width:${t.W}px;height:${t.H}px;background:#ffcc00;position:relative;overflow:hidden;font-family:Inter,system-ui,sans-serif">
+      <div style="height:${band}px;display:grid;place-items:center;text-align:center;color:#15171a;font-weight:700;font-size:${Math.round(t.W * 0.058)}px;line-height:1.15;padding:0 ${pad}px">${scene.caption}</div>
       <img src="data:image/png;base64,${png.toString('base64')}" style="position:absolute;left:${pad}px;top:${band}px;width:${shotW}px;height:${shotH}px;border-radius:${Math.round(t.W * 0.05)}px;box-shadow:0 20px 60px rgb(0 0 0/.35)">
     </div></body></html>`);
   const out = path.join(ROOT, 'store', 'screenshots', t.dir, scene.file);
@@ -100,7 +100,7 @@ async function frame(browser, t, scene, png) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
-  for (const t of TARGETS) for (const s of SCENES) await frame(browser, t, s, await shoot(browser, t, s));
+  const browser = await chromium.launch({ proxy: process.env.HTTPS_PROXY && !MOCK ? { server: process.env.HTTPS_PROXY } : undefined });
+  for (const s of SCENES) await Promise.all(TARGETS.map(async t => frame(browser, t, s, await shoot(browser, t, s))));
   await browser.close();
 })();

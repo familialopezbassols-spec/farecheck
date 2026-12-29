@@ -103,7 +103,12 @@
     return a.region.key;
   }
   // The place's famous landmark, next to its name
-  function showLandmark() { const l = landmarkFor(cityKey); $('landmark').innerHTML = l.svg; $('landmark').title = l.name; $('place-name').textContent = city.name; }
+  function showLandmark() { const l = landmarkFor(cityKey); $('landmark').innerHTML = l.svg; $('landmark').title = l.name; $('place-name').textContent = city.name; $('street').innerHTML = streetFor(cityKey).join('') + CAB; $('end').innerHTML = doodlesFor(cityKey).join(''); settle(); drive(); }
+  // The taxi drives past the city's drawings when the place changes or a search starts
+  // Every drawing is moved down until it stands on the line
+  const settle = () => { for (const d of $('street').children) { const b = d.getBBox(); if (b.height) d.setAttribute('viewBox', `0 ${b.y + b.height - 28.4} 32 32`); } };
+  function drive() { const s = $('street'); s.classList.remove('driving'); void s.offsetWidth; s.classList.add('driving'); }
+  for (const d of document.querySelectorAll('[data-pin]')) d.innerHTML = PINS[d.dataset.pin];
   function setRegion(key) {
     if (key === cityKey) return;
     cityKey = key; city = CITIES[key];
@@ -202,6 +207,7 @@
   }
 
   $('trip').addEventListener('submit', e => {
+    drive();
     e.preventDefault();
     const missing = ['pickup', 'dropoff'].find(r => !state[r]);
     if (missing) { toast(missing === 'pickup' ? 'Choose where you start first.' : 'Choose where you want to go first.'); return $(missing).focus(); }
@@ -532,7 +538,7 @@
     const farTransit = !m.transit.fare && m.transit.km > 45; // past a city ticket: regional trains cost more
     const tPrice = farTransit ? 'Varies' : tFare === 0 ? 'Free' : (m.transit.fare || tr.rates === 'official' ? '' : '~') + money(tFare, 2);
     return [
-      { id: 'ride', name: 'Taxi or ride', r: m.drive, color: '#0b5d63', low: best.f.low,
+      { id: 'ride', name: 'Taxi or ride', r: m.drive, color: '#ffcc00', low: best.f.low,
         price: lock ? '1 credit' : best.f.fixed ? money(best.f.low) : best.f.live && best.f.low === best.f.high ? money(best.f.low, 2) : range(best.f),
         detail: `${lock ? '' : `Cheapest option is ${best.p.name}. `}${dist(m.drive.km)} by road, ${m.drive.traffic ? 'with live traffic' : 'with typical traffic'}. ${lock ? 'Compare the ride prices below.' : ''}`.trim() },
       { id: 'transit', name: tr.name, r: m.transit, color: '#7a3db8', low: tFare, price: tPrice,
@@ -562,14 +568,14 @@
     const key = sel.id + ':' + routeSeq;
     if (state.drawn !== key) { view.drawRoute(sel.r.coords, sel.dashed || !sel.r.exact, sel.color); state.drawn = key; }
     $('summary').innerHTML =
-      `<h2 class="section">Ways to get there</h2>
+      `<div class="head"><h2 class="section">Ways to get there</h2>${doodlesFor(cityKey)[1]}</div>
       <div class="modes" role="tablist" aria-label="Ways to travel">${list.map(x => `
         <button type="button" role="tab" class="mode${x === sel ? ' on' : ''}" data-mode="${x.id}" aria-selected="${x === sel}" style="--c:${x.color}">
           ${ICONS[x.icon || x.id]}<b>${dur(x.r.min)}</b><span class="mp">${esc(x.price)}</span><span class="mn">${esc(x.name)}</span>${x === fastest ? '<em>Fastest</em>' : ''}
         </button>`).join('')}</div>
       <p class="mode-detail"><b>${esc(sel.name)}: ${esc(dur(sel.r.min))}, ${esc(sel.price)}.</b> ${esc(sel.detail)}</p>` + (sel.rent ? rentList(sel.rent) : '') + bikeTip(list.find(x => x.rent), sel) +
       (sel.r.exact || sel.r.estimate ? '' : '<p class="warn">Route service unavailable, so this distance is estimated from a straight line.</p>') +
-      `<div class="place-head"><span class="landmark">${landmarkFor(cityKey).svg}</span><div><h2 class="section">Rides in ${esc(city.name)}</h2><p class="muted">${esc(landmarkFor(cityKey).name)}</p></div></div>` +
+      `<div class="head"><h2 class="section">Rides in ${esc(city.name)}</h2>${doodlesFor(cityKey)[0]}</div>` +
       (m150() ? '<p class="warn">This is a long trip. Many drivers and apps won\u2019t take it, or will agree a price first.</p>' : '');
   }
 
@@ -632,7 +638,7 @@
       const ask = f.fixed || (f.live && !f.seen) ? '' : `<button type="button" class="report-link" data-report="${esc(p.id)}">${f.seen ? 'Change it' : 'What did it cost?'}</button>`;
       return `<li class="ride${best ? ' best' : ''}">
         ${rideIcon(p)}
-        <span class="name"><b>${esc(p.name)}</b>${best ? '<em>Cheapest</em>' : ''}${p.type === 'fast' ? '<em class="quick">Quicker pickup</em>' : ''}${wait === soonest && wait !== undefined ? '<em class="quick">Soonest</em>' : ''}${flag}<small>${wait !== undefined ? `driver in ${wait} min · ` : ''}${seatsOf(p)} seats${stars ? ` · safety ${stars.safety}/5` : ''}</small><small class="cars">${esc(cars.models.length ? cars.models.slice(0, 2).join(', ') + ' or similar' : cars.kind)}</small>${f.seen ? `<span class="fix">${ask}</span>` : ''}</span>
+        <span class="name"><b>${esc(p.name)}</b><span class="meta">${best ? '<em class="top1">Cheapest</em>' : ''}${p.type === 'fast' ? '<em class="quick">Quicker pickup</em>' : ''}${wait === soonest && wait !== undefined ? '<em class="quick">Soonest</em>' : ''}${flag}<small>${wait !== undefined ? `driver in ${wait} min · ` : ''}${seatsOf(p)} seats${stars ? ` · safety ${stars.safety}/5` : ''}</small><small class="cars">${esc(cars.models.length ? cars.models.slice(0, 2).join(', ') + ' or similar' : cars.kind)}</small>${f.seen ? `<span class="fix">${ask}</span>` : ''}</span></span>
         <span class="price">${price}</span>
         <a class="go" href="${esc(href)}"${attrs} data-copy="${copy}" data-product="${esc(p.id)}">${esc(prov.cta || 'Open ' + prov.name)}</a>
         <details class="info" data-id="${esc(p.id)}"${openInfo.has(p.id) ? ' open' : ''}><summary>Details<span class="sr"> about ${esc(p.name)}</span></summary>
