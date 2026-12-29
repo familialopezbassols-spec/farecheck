@@ -31,8 +31,8 @@ const BERNABEU = ['dropoff', 'Estadio Santiago Bernabéu'];
 const AIRPORT = ['dropoff', 'Aeropuerto Madrid-Barajas T4'];
 
 const SCENES = [
-  { file: '1-ways.png', caption: 'Every way to get there,<br>with the price', trip: [SOL, BERNABEU], show: '.section' },
-  { file: '2-rides.png', caption: 'Uber, Bolt, Cabify, FREENOW:<br>cheapest first', trip: [SOL, BERNABEU], show: '#results' },
+  { file: '1-ways.png', caption: 'Every way to get there,<br>side by side', trip: [SOL, BERNABEU], show: '.section' },
+  { file: '2-rides.png', caption: 'Uber, Bolt, Cabify, FREENOW:<br>all in one place', trip: [SOL, BERNABEU], show: '#results' },
   { file: '3-bike.png', caption: 'Tap bike, metro or walk<br>to see the route', trip: [SOL, BERNABEU], mode: 'bike', show: 'top' },
   { file: '4-airport.png', caption: 'Airport flat fares<br>built in', trip: [SOL, AIRPORT], show: '#results' }
 ];

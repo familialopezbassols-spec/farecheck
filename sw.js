@@ -3,7 +3,7 @@
  * on a bad connection. Maps, search, routes and live quotes always go to the network.
  * Bump VERSION whenever you deploy changes.
  */
-const VERSION = 'farecheck-v18';
+const VERSION = 'farecheck-v19';
 const SHELL = ['./', 'index.html', 'styles.css', 'js/config.js', 'js/providers.js', 'js/regions.js', 'js/rides.js', 'js/landmarks.js', 'js/doodles.js', 'js/bikes.js', 'js/apps.js', 'js/maps.js', 'js/ads.js', 'js/credits.js', 'js/app.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];

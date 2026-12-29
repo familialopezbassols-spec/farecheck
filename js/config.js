@@ -2,6 +2,10 @@
  * App settings. This is the only file you need to touch to switch services on.
  */
 window.FARECHECK_CONFIG = {
+  // false: a ride shows a price only when it is a real one (an official flat fare, a live quote, or the
+  // price the rider typed in from the app). true: also show price estimates. Try it with ?estimates=1
+  estimates: false,
+
   // Google Maps Platform API key. Leave empty to use the free OpenStreetMap services.
   // With a key, the app uses Google for the map, address search (Places) and routes
   // with live traffic. Enable these APIs on the key's Google Cloud project:

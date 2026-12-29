@@ -1,5 +1,7 @@
 (async () => {
   const CONFIG = window.FARECHECK_CONFIG || {};
+  const ESTIMATES = CONFIG.estimates !== false || new URLSearchParams(location.search).has('estimates');
+  const isReal = f => !!(f.fixed || f.live); // an official flat fare, a live quote or a price the rider typed in
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -541,8 +543,8 @@
     const tPrice = farTransit ? 'Varies' : tFare === 0 ? 'Free' : (m.transit.fare || tr.rates === 'official' ? '' : '~') + money(tFare, 2);
     return [
       { id: 'ride', name: 'Taxi or ride', r: m.drive, color: '#ffcc00', low: best.f.low,
-        price: lock ? '1 credit' : best.f.fixed ? money(best.f.low) : best.f.live && best.f.low === best.f.high ? money(best.f.low, 2) : range(best.f),
-        detail: `${lock ? '' : `Cheapest option is ${best.p.name}. `}${dist(m.drive.km)} by road, ${m.drive.traffic ? 'with live traffic' : 'with typical traffic'}. ${lock ? 'Compare the ride prices below.' : ''}`.trim() },
+        price: lock ? '1 credit' : !ESTIMATES && !isReal(best.f) ? 'In the app' : best.f.fixed ? money(best.f.low) : best.f.live && best.f.low === best.f.high ? money(best.f.low, 2) : range(best.f),
+        detail: `${lock ? '' : !ESTIMATES && !isReal(best.f) ? 'Tap \u201cGet the real prices\u201d below. ' : `Cheapest ${ESTIMATES ? 'option' : 'real price so far'} is ${best.p.name}. `}${dist(m.drive.km)} by road, ${m.drive.traffic ? 'with live traffic' : 'with typical traffic'}. ${lock ? 'Compare the ride prices below.' : ''}`.trim() },
       { id: 'transit', name: tr.name, r: m.transit, color: '#7a3db8', low: tFare, price: tPrice,
         detail: [m.transit.lines?.length ? `Lines: ${m.transit.lines.join(', ')}.` : '',
           m.transit.estimate ? 'Journey time is an estimate (walk to the stop, wait, ride); add a Google Maps key for real timetables.' : '',
@@ -575,7 +577,7 @@
         <button type="button" role="tab" class="mode${x === sel ? ' on' : ''}" data-mode="${x.id}" aria-selected="${x === sel}" style="--c:${x.color}">
           ${ICONS[x.icon || x.id]}<b>${dur(x.r.min)}</b><span class="mp">${esc(x.price)}</span><span class="mn">${esc(x.name)}</span>${x === fastest ? '<em>Fastest</em>' : ''}
         </button>`).join('')}</div>
-      <p class="mode-detail"><b>${esc(sel.name)}: ${esc(dur(sel.r.min))}, ${esc(sel.price)}.</b> ${esc(sel.detail)}</p>` + (sel.rent ? rentList(sel.rent) : '') + bikeTip(list.find(x => x.rent), sel) +
+      <p class="mode-detail"><b>${esc(sel.name)}: ${esc(dur(sel.r.min))}, ${esc(sel.price.replace('In the app', 'price in the app'))}.</b> ${esc(sel.detail)}</p>` + (sel.rent ? rentList(sel.rent) : '') + bikeTip(list.find(x => x.rent), sel) +
       (sel.r.exact || sel.r.estimate ? '' : '<p class="warn">Route service unavailable, so this distance is estimated from a straight line.</p>') +
       `<div class="head"><h2 class="section">Rides in ${esc(city.name)}</h2>${doodlesFor(cityKey)[0]}</div>` +
       (m150() ? '<p class="warn">This is a long trip. Many drivers and apps won\u2019t take it, or will agree a price first.</p>' : '');
@@ -609,9 +611,10 @@
       })
       .sort((a, b) => (sortBy === 'comfort' ? comfortOf(b.p) - comfortOf(a.p) || (ratingFor(b.p.provider)?.comfort || 0) - (ratingFor(a.p.provider)?.comfort || 0)
         : sortBy === 'wait' ? (state.wait[a.p.id] ?? 999) - (state.wait[b.p.id] ?? 999) || (b.p.type === 'fast') - (a.p.type === 'fast')
-        : sortBy === 'size' ? seatsOf(b.p) - seatsOf(a.p) : (b.p.type === 'fast') - (a.p.type === 'fast')) || a.f.mid - b.f.mid); // ties, and "price": cheapest first
+        : sortBy === 'size' ? seatsOf(b.p) - seatsOf(a.p) : (b.p.type === 'fast') - (a.p.type === 'fast')) || (ESTIMATES ? 0 : isReal(b.f) - isReal(a.f)) || a.f.mid - b.f.mid); // ties, and "price": cheapest first
     const rows = priced(ridesOfType(city, rideType).filter(p => company === 'all' || p.provider === company));
-    const cheapest = (rows.length ? rows : priced(ridesOfType(city, 'all'))).reduce((a, b) => b.f.mid < a.f.mid ? b : a);
+    const realOnes = ESTIMATES ? rows : rows.filter(r => isReal(r.f));
+    const cheapest = (realOnes.length ? realOnes : rows.length ? rows : priced(ridesOfType(city, 'all'))).reduce((a, b) => b.f.mid < a.f.mid ? b : a);
     const anySample = rows.some(r => !r.f.live && !r.f.fixed && !r.f.calib && r.p.rates === 'sample');
 
     const lock = locked();
@@ -627,17 +630,18 @@
     const shown = expanded ? rows : rows.filter((r, i) => i < 6 || !r.p.type || r.f.seen), more = rows.length - shown.length; // ordinary cars are never hidden
     const waits = rows.map(r => state.wait[r.p.id]).filter(w => w !== undefined), soonest = waits.length > 1 ? Math.min(...waits) : null;
     $('results').innerHTML = shown.map(({ p, prov, f }) => {
-      const best = p === cheapest.p, stars = ratingFor(p.provider);
-      const price = f.fixed ? money(f.low) : (f.live && f.low === f.high) ? money(f.low, 2) : range(f);
+      const best = p === cheapest.p && (ESTIMATES || realOnes.length > 1), stars = ratingFor(p.provider);
+      const price = !ESTIMATES && !isReal(f) ? (p.provider === 'taxi' ? '<small>By the meter</small>' : `<button type="button" class="get" data-get="${esc(p.id)}">Get real price<span class="sr"> for ${esc(p.name)}</span></button>`)
+        : f.fixed ? money(f.low) : (f.live && f.low === f.high) ? money(f.low, 2) : range(f);
       const { paid, href, copy, attrs } = linkFor(p), wait = state.wait[p.id], cars = carsFor(p, city);
       const kind = f.seen ? 'Price you typed in' : f.live ? 'Live price from ' + prov.name
         : f.fixed ? f.fixed + (city.cc === 'us' ? ', plus tolls and tip' : '')
         : p.surge ? 'App price, changes with demand' : 'Metered taxi';
-      const adj = f.calib && !f.fixed && !f.live ? `adjusted using ${f.calib.n} ${f.calib.source === 'mine' ? 'of your' : 'rider'} price report${f.calib.n === 1 ? '' : 's'}` : '';
+      const adj = ESTIMATES && f.calib && !f.fixed && !f.live ? `adjusted using ${f.calib.n} ${f.calib.source === 'mine' ? 'of your' : 'rider'} price report${f.calib.n === 1 ? '' : 's'}` : '';
       const sub = [kind, adj, f.night ? city.nightLabel || 'night/weekend tariff' : '', copy ? 'destination copied when you open it' : '', p.type ? (p.provider === 'taxi' ? 'ask for a large one' : `choose it in the app; not offered in every town`) : '', paid ? 'we may earn money if you use this link' : ''].filter(Boolean).join(' · ');
-      const reportsTag = f.calib && !f.fixed ? `<em class="reports">${f.calib.source === 'mine' ? 'Your reports' : 'Rider reports'} (${f.calib.n})</em>` : '';
-      const flag = f.seen ? '<em class="live">Real price</em>' : f.live ? '<em class="live">Live</em>' : reportsTag || ((!f.fixed && p.rates === 'sample') ? '<em class="sample">Estimate</em>' : '');
-      const ask = f.fixed || (f.live && !f.seen) ? '' : `<button type="button" class="report-link" data-report="${esc(p.id)}">${f.seen ? 'Change it' : 'What did it cost?'}</button>`;
+      const reportsTag = ESTIMATES && f.calib && !f.fixed ? `<em class="reports">${f.calib.source === 'mine' ? 'Your reports' : 'Rider reports'} (${f.calib.n})</em>` : '';
+      const flag = f.seen ? '<em class="live">Real price</em>' : f.live ? '<em class="live">Live</em>' : reportsTag || ((ESTIMATES && !f.fixed && p.rates === 'sample') ? '<em class="sample">Estimate</em>' : '');
+      const ask = f.fixed || (f.live && !f.seen) || (!ESTIMATES && !f.seen && p.provider !== 'taxi') ? '' : `<button type="button" class="report-link" data-report="${esc(p.id)}">${f.seen ? 'Change it' : 'What did it cost?'}</button>`;
       return `<li class="ride${best ? ' best' : ''}">
         ${rideIcon(p)}
         <span class="name"><b>${esc(p.name)}</b><span class="meta">${best ? '<em class="top1">Cheapest</em>' : ''}${p.type === 'fast' ? '<em class="quick">Quicker pickup</em>' : ''}${wait === soonest && wait !== undefined ? '<em class="quick">Soonest</em>' : ''}${flag}<small>${wait !== undefined ? `driver in ${wait} min · ` : ''}${seatsOf(p)} seats${stars ? ` · safety ${stars.safety}/5` : ''}</small><small class="cars">${esc(cars.models.length ? cars.models.slice(0, 2).join(', ') + ' or similar' : cars.kind)}</small>${f.seen ? `<span class="fix">${ask}</span>` : ''}</span></span>
@@ -651,7 +655,7 @@
       </li>`;
     }).join('') + (more ? `<li><button type="button" id="more" class="plain">Show ${more} more</button></li>` : '') + sponsor();
 
-    $('source').textContent = city.source + (anySample ? ' Rides marked "Estimate" are worked out from typical prices, not from a published price list.' : '');
+    $('source').textContent = !ESTIMATES ? 'A price here is one you typed in from the app, or an official flat fare. Until you add real prices, rides are listed in the order that is usually cheapest first.' : city.source + (anySample ? ' Rides marked "Estimate" are worked out from typical prices, not from a published price list.' : '');
   }
 
   // ---- Kind of car ----
@@ -751,7 +755,7 @@
       ${RIDE_TYPES[rideType].note + tip ? `<p class="muted type-note">${esc(RIDE_TYPES[rideType].note + tip)}</p>` : ''}
       <div class="sorts" role="group" aria-label="Sort">${Object.entries(SORTS).map(([id, label]) => `<button type="button" data-sort="${id}" aria-label="Sort by ${id === 'wait' ? 'fastest pickup' : id}" aria-pressed="${id === sortBy}">${label}</button>`).join('')}</div>
       ${sortBy === 'wait' && !Object.keys(state.wait).length ? `<p class="muted type-note">Only each app knows how far away its drivers are. ${canAsk ? 'Tap \u201cGet the real prices\u201d, type in the minutes each app shows, and the soonest goes first.' : 'Open the app to see the minutes.'}</p>` : ''}
-      ${canAsk ? `<div class="real"><span><b>These are estimates.</b> Open ${company === 'all' ? 'each app' : esc(PROVIDERS[company].name)}, type the price and minutes you see, and we sort them.</span><button type="button" id="real">Get the real prices</button></div>` : ''}`;
+      ${canAsk ? `<div class="real"><span>${ESTIMATES ? '<b>These are estimates.</b> ' : ''}Open ${company === 'all' ? 'each app' : esc(PROVIDERS[company].name)}, type the price and minutes you see, and we ${ESTIMATES ? 'sort them' : 'put the cheapest first'}.</span><button type="button" id="real">Get the real prices</button></div>` : ''}`;
   }
   $('types').addEventListener('click', e => {
     if (e.target.id === 'real') return Date.now() - unlockedAt > 700 ? startReal() : undefined; // the second tap of a double tap on "unlock" lands here
@@ -828,6 +832,8 @@
     if (tb) return openTrust(tb.dataset.trust);
     const rb = e.target.closest('.report-link');
     if (rb) return openReport(snapshot(rb.dataset.report));
+    const get = e.target.closest('[data-get]');
+    if (get) { real = { ids: [get.dataset.get], i: 0 }; return openReport(snapshot(get.dataset.get)); }
     const a = e.target.closest('a.go[data-product]');
     if (a && state.trip) savePending(snapshot(a.dataset.product)); // ask what it cost when the rider comes back
     if (!a || !a.dataset.copy || !state.dropoff) return;
@@ -893,7 +899,7 @@
     reporting = s;
     const prov = PROVIDERS[prod.provider];
     $('report-title').textContent = prov.ask || `What price did ${prov.name} show you?`;
-    $('report-trip').textContent = `For this trip: ${dist(s.km)}, about ${Math.round(s.min)} min. Your answer makes the estimates more accurate${REPORTS_API ? ' for everyone' : ' on this phone'}.`;
+    $('report-trip').textContent = `For this trip: ${dist(s.km)}, about ${Math.round(s.min)} min. ${ESTIMATES ? `Your answer makes the estimates more accurate${REPORTS_API ? ' for everyone' : ' on this phone'}.` : 'The cheapest real price goes first.'}`;
     $('report-product').innerHTML = city.products.filter(p => p.provider === prod.provider)
       .map(p => `<option value="${esc(p.id)}"${p.id === prod.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
     const step = real && real.ids[real.i] === s.product;
@@ -903,7 +909,7 @@
     $('report-send').textContent = step ? (real.i + 1 < real.ids.length ? 'Next' : 'Finish') : 'Send';
     if (step) {
       const { href, copy, tab, ask, store } = linkFor(prod), open = $('report-open');
-      $('report-title').textContent = `${real.i + 1} of ${real.ids.length}: ${prov.name}`;
+      $('report-title').textContent = real.ids.length > 1 ? `${real.i + 1} of ${real.ids.length}: ${prov.name}` : `Real price from ${prov.name}`;
       $('report-trip').textContent = `Open ${prov.name} and look at the price and how many minutes away the driver is. ${copy ? 'Your destination is copied, so you can paste it. ' : 'Your trip is already filled in. '}Then come back and type them here.`;
       if (ask) { open.dataset.app = prod.provider; open.dataset.store = store; } else delete open.dataset.app;
       if (tab || /^https:/.test(href)) open.target = '_blank'; else open.removeAttribute('target');
@@ -931,9 +937,12 @@
     const when = new Date(reporting.at);
     const base = estimateFare(city, prod, { km: reporting.km, min: reporting.min }, 'normal', when).base;
     const ratio = price / base;
-    if (!possible || !(ratio >= 0.3 && ratio <= 4)) {
+    // An unusual price is checked once; if the rider sends it again, it is what the app showed
+    const usual = ratio >= 0.3 && ratio <= 4;
+    if (!possible || (!usual && reporting.odd !== price)) {
+      if (possible) reporting.odd = price;
       $('report-error').textContent = possible
-        ? 'That price is far from what this trip normally costs. Check it was for this trip.'
+        ? 'That price is far from what this trip normally costs. Check it was for this trip. If it is right, send it again.'
         : 'Enter the price as a number, for example 12.40';
       $('report-error').hidden = false;
       return;
@@ -949,6 +958,7 @@
     if (state.trip && reporting.trip === tripKey()) { state.seen[prod.id] = price; if (typed) state.wait[prod.id] = minutes; else delete state.wait[prod.id]; }
     const inSteps = !!real;
     if (inSteps) nextReal(); else closeReport();
+    if (!usual) return renderResults(); // kept for this trip, not used to work anything out
     mine.add(report);
     let sent = !REPORTS_API;
     if (REPORTS_API) {
@@ -957,7 +967,7 @@
         sent = res.ok;
       } catch { sent = false; }
     }
-    if (!inSteps) toast(sent ? 'Thanks! Your price helps make the estimates more accurate.' : 'Saved on this phone. It could not be sent right now.');
+    if (!inSteps) toast(sent ? ESTIMATES ? 'Thanks! Your price helps make the estimates more accurate.' : 'Saved. That is the price you saw.' : 'Saved on this phone. It could not be sent right now.');
     loadCalibration();
   });
 
@@ -981,6 +991,8 @@
     try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch { /* not allowed here */ }
   }
 
+  if (!ESTIMATES) $('demand').closest('.field').hidden = true; // only changes estimates
+  else $('note-text').textContent = 'Prices are estimates, shown as a range because app prices change with demand. The exact price is in each app.';
   starState('pickup'); starState('dropoff');
   fillCompanies();
   hint();
