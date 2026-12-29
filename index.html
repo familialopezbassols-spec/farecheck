@@ -111,6 +111,8 @@
     <select id="report-product"></select>
     <label for="report-price">Price shown</label>
     <div class="money"><span id="report-cur">€</span><input id="report-price" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+    <label for="report-wait">Minutes until the driver arrives (optional)</label>
+    <input id="report-wait" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="5">
     <p id="report-error" class="error" hidden>Enter the price as a number, for example 12.40</p>
     <div class="actions">
       <button type="button" id="report-skip">Didn't check</button>
@@ -118,6 +120,16 @@
     </div>
     <p class="muted small">Anonymous: only the city, ride type, trip length and price are kept. No addresses or location.</p>
   </form>
+</div>
+
+<div id="getapp" class="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="getapp-title">
+    <h2 id="getapp-title"></h2>
+    <p id="getapp-text" class="muted"></p>
+    <a id="getapp-open" class="open-app"></a>
+    <a id="getapp-store" class="open-app" target="_blank" rel="noopener"></a>
+    <button type="button" id="getapp-close" class="plain">Cancel</button>
+  </div>
 </div>
 
 <div id="trust" class="sheet" hidden>
@@ -155,6 +167,7 @@
 <script src="js/rides.js"></script>
 <script src="js/landmarks.js"></script>
 <script src="js/bikes.js"></script>
+<script src="js/apps.js"></script>
 <script src="js/maps.js"></script>
 <div id="ad" class="sheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="ad-title">

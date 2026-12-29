@@ -10,7 +10,7 @@
  */
 window.RIDE_TYPES = {
   all:     { name: 'All cars', note: '' },
-  fast:    { name: 'Fast', note: 'Every car uses the same roads, so what changes is how long you wait. Farecheck can\u2019t see waiting times yet: compare the minutes in two apps before you book.' },
+  fast:    { name: 'Fast', note: 'Every car uses the same roads, so what changes is how long you wait. Type in the minutes each app shows, then sort by fastest pickup.' },
   comfort: { name: 'Comfort', note: 'Newer cars with more legroom. They usually cost about 20% more.' },
   van:     { name: 'Big van', note: 'For 5 or 6 people, or lots of luggage. Check the number of seats in the app before you book.' },
   luxury:  { name: 'Luxury', note: 'High-end cars. They often cost about double.' }
@@ -98,3 +98,56 @@ window.SAFETY = {
   taxi: {
     features: ['No app, so there is no trip sharing or emergency button', 'Use a marked taxi with a licence number, from a rank or a firm you trust', 'Send a friend the licence number before you leave'] }
 };
+
+/*
+ * Real models for each kind of ride, for US, Mexico (mx) and Europe (eu). Only cars that a source names: the companies'
+ * own lists where they could be found, else a guide. Lists change by city, and the car that comes is the driver's own.
+ */
+{
+  const UBER_US = ['Uber\u2019s list', 'https://www.uber.com/us/en/ride/uberblack/'], UBER_MX = ['Uber Mexico\u2019s list', 'https://www.uber.com/mx/es/blog/conoce-los-vehiculos-y-requisitos-para-conducir-en-modalidades-distintas-a-uberx/'],
+    BOLT = ['Bolt\u2019s list for Spain', 'https://bolt.eu/en/support/articles/4406034003346/'], CABIFY = ['Cabify\u2019s list for Spain', 'https://cabifypartners.zendesk.com/hc/es/articles/360016495899--Cu%C3%A1les-son-los-veh%C3%ADculos-autorizados-Espa%C3%B1a'],
+    GUIDE = ['a guide for drivers', 'https://www.cargurus.com/Cars/articles/best-cars-for-rideshare-drivers'],
+    TAXIS = ['taxi registrations in Europe', 'https://www.statista.com/statistics/1407181/europe-leading-taxi-models/'],
+    US_X = [['Toyota Camry', 'Toyota Prius'], GUIDE], EU_TAXI = [['Mercedes E-Class', '\u0160koda Superb'], TAXIS];
+  const CARS = {
+    us: {
+      uberx: US_X, uberpriority: US_X, lyft: US_X, lyftpriority: US_X,
+      ubercomfort: [['Toyota Camry', 'Honda Accord'], ['a guide for drivers', 'https://gridwise.io/blog/what-is-uber-comfort']],
+      uberxl: [['Toyota Highlander', 'Honda Pilot'], ['Uber\u2019s list', 'https://www.uber.com/global/en/eligible-vehicles/']],
+      uberblack: [['BMW 5 Series', 'Mercedes E-Class', 'Audi A6', 'Cadillac Lyriq'], UBER_US],
+      lyftxl: [['Toyota Sienna', 'Honda Odyssey', 'Chrysler Pacifica'], ['a guide for drivers', 'https://www.ridesharingdriver.com/lyft-vehicle-requirements-drive-for-lyft-with-these-cars/']],
+      lyftblack: [['Tesla Model S', 'Tesla Model X'], ['a guide for drivers', 'https://getridewise.com/blog/lyft-black-car-list-2026']]
+    },
+    mx: {
+      uberx: [['Nissan Versa', 'Chevrolet Aveo'], ['a guide for drivers', 'https://umanager.com.mx/paginas/listautos.html']],
+      ubercomfort: [['Nissan Sentra', 'Toyota Corolla', 'Toyota Camry'], UBER_MX],
+      uberxl: [['Chevrolet Suburban', 'Chevrolet Tahoe', 'Chevrolet Traverse'], UBER_MX],
+      uberblack: [['Audi A3', 'Buick Envision'], ['Uber\u2019s Mexico City airport page', 'https://www.uber.com/global/en/r/airports/mex/car-service/']],
+      didi: [['Nissan Versa', 'Nissan March'], ['a guide for drivers', 'https://tramitesypermisos.org/requisitos-registrarse-didi-mexico/']],
+      didipremier: [['Aion ES', 'JAC E J7'], ['a news article', 'https://www.xataka.com.mx/automovil/didi-quiere-ofrecer-experiencia-premium-mexico-su-apuesta-nueva-modalidad-autos-electricos'], 'Electric'],
+      taxi: [['Nissan Versa', 'Chevrolet Aveo'], ['a 2016 look at cars in Mexico', 'https://www.curbsideclassic.com/cc-global/cc-global-the-mexican-carscape-in-2016-part-i-the-newer-metal/']]
+    },
+    eu: {
+      uberx: [['Toyota Prius'], ['a guide for UK drivers', 'https://inshur.com/blog/best-cars-for-uber-uk/']],
+      ubercomfort: [['\u0160koda Octavia', 'Ford Galaxy', 'Hyundai Tucson'], ['a guide for UK drivers', 'https://inshur.com/en-gb/blog/uber-exec-and-uber-lux-which-cars-qualify-and-how-do-you-get-there']],
+      uberexec: [['Mercedes E-Class', 'BMW 5 Series', 'Audi A6'], ['Uber\u2019s list for London', 'https://www.uber.com/gb/en/blog/uber-exec-upgrades-london/']],
+      boltcomfort: [['\u0160koda Superb', 'Volkswagen Passat', 'Toyota Camry'], BOLT],
+      boltpremium: [['Mercedes E-Class', 'BMW 5 Series', 'Tesla Model S'], BOLT],
+      boltxl: [['Mercedes Vito', 'Toyota Prius Plus'], ['Bolt\u2019s lists for Spain and Berlin', 'https://bolt.eu/en/support/articles/7864286054162/']],
+      cabify: [['\u0160koda Octavia'], CABIFY],
+      cabifycomfort: [['\u0160koda Superb', 'Tesla Model 3', 'Mercedes C-Class'], CABIFY],
+      cabifygroup: [['Mercedes V-Class'], CABIFY],
+      freenowtaxi: EU_TAXI, ubertaxi: EU_TAXI, bolttaxi: EU_TAXI, taxi: EU_TAXI
+    }
+  };
+  const PLAIN = { normal: 'Ordinary car', fast: 'Ordinary car', comfort: 'Newer car with more legroom', van: 'Big car or van', luxury: 'High-end car' };
+  /** { kind, models, from: [text, link] } for one ride. `models` is empty when no source names any. */
+  window.carsFor = function (p, city) {
+    const kind = !p.surge && !p.type ? 'Ordinary taxi' : PLAIN[p.type || 'normal'];
+    const taxi = !p.surge, newYork = city === CITIES.newyork && p.id === 'taxi';
+    if (newYork) return { kind, models: ['Toyota Sienna', 'Toyota RAV4'], from: ['a count of New York taxis', 'https://tlchelp.io/vehicles'] };
+    // Britain's black cabs are not like the taxis in the rest of Europe
+    const hit = taxi && city.cc === 'gb' ? null : CARS[city.cc === 'us' || city.cc === 'mx' ? city.cc : 'eu'][p.id];
+    return hit ? { kind: hit[2] ? `${hit[2]} ${kind.toLowerCase()}` : kind, models: hit[0], from: hit[1] } : { kind, models: [], from: null };
+  };
+}

@@ -40,7 +40,7 @@
   try { cityKey = regionForTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { }
   try { if (CITIES[localStorage.getItem('farecheck.city')]) cityKey = localStorage.getItem('farecheck.city'); } catch { }
   let city = CITIES[cityKey];
-  const state = { pickup: null, dropoff: null, active: 'pickup', trip: null, live: {}, seen: {} };
+  const state = { pickup: null, dropoff: null, active: 'pickup', trip: null, live: {}, seen: {}, wait: {} };
   let routeSeq = 0;
 
   // ---- Map source: Google Maps when a key is set (and not switched off), else OpenStreetMap ----
@@ -310,7 +310,7 @@
   async function update() {
     hint();
     view.clearRoute();
-    state.trip = null; state.live = {}; state.seen = {}; state.modes = null; $('types').hidden = true;
+    state.trip = null; state.live = {}; state.seen = {}; state.wait = {}; state.modes = null; $('types').hidden = true;
     const seq = ++routeSeq;
     const a = state.pickup, b = state.dropoff;
     if (!(a && b)) {
@@ -522,7 +522,7 @@
       const tag = o === rent.best && rent.verdict ? `<em>${rent.verdict}</em>` : o.closed ? '<em class="off">Closed for winter</em>' : o.members ? `<em class="off">${esc(o.members)}</em>` : o.area ? `<em class="off">${esc(o.area)}</em>` : '';
       const price = o.price !== null ? rentPrice(o) + (o.pass ? '<small>day pass</small>' : '') : `<small>${o.tooLong ? 'Too long for one ride' : o.members ? '' : 'Price on their site'}</small>`;
       return `<li>${ICONS[o.kind === 'scooter' ? 'scooter' : 'bike']}<span class="rn"><b>${esc(o.name)}</b>${tag}<small>${esc(KINDS[o.kind])}${o.note ? '. ' + esc(o.note) : ''}</small></span><span class="rp">${price}</span>${
-        o.link ? `<a href="${esc(o.link)}" target="_blank" rel="noopener">Open<span class="sr"> ${esc(o.name)}</span></a>` : ''}</li>`;
+        o.link ? `<a href="${esc(rentalLink(o.name, o.link))}" target="_blank" rel="noopener">Open<span class="sr"> ${esc(o.name)}</span></a>` : ''}</li>`;
     }).join('')}</ul><p class="muted small">${rent.scooterNote ? esc(rent.scooterNote) + ' ' : ''}Prices are for this trip. The ones with ~ are estimates. Most companies ask you to be 18.</p>`;
   }
 
@@ -600,6 +600,7 @@
         return { p, prov: PROVIDERS[p.provider], f };
       })
       .sort((a, b) => (sortBy === 'comfort' ? comfortOf(b.p) - comfortOf(a.p) || (ratingFor(b.p.provider)?.comfort || 0) - (ratingFor(a.p.provider)?.comfort || 0)
+        : sortBy === 'wait' ? (state.wait[a.p.id] ?? 999) - (state.wait[b.p.id] ?? 999) || (b.p.type === 'fast') - (a.p.type === 'fast')
         : sortBy === 'size' ? seatsOf(b.p) - seatsOf(a.p) : (b.p.type === 'fast') - (a.p.type === 'fast')) || a.f.mid - b.f.mid); // ties, and "price": cheapest first
     const rows = priced(ridesOfType(city, rideType).filter(p => company === 'all' || p.provider === company));
     const cheapest = (rows.length ? rows : priced(ridesOfType(city, 'all'))).reduce((a, b) => b.f.mid < a.f.mid ? b : a);
@@ -616,10 +617,11 @@
     if (lock) { $('results').innerHTML = unlockCard(rows.length); $('source').textContent = ''; return; }
 
     const shown = expanded ? rows : rows.filter((r, i) => i < 6 || !r.p.type || r.f.seen), more = rows.length - shown.length; // ordinary cars are never hidden
+    const waits = rows.map(r => state.wait[r.p.id]).filter(w => w !== undefined), soonest = waits.length > 1 ? Math.min(...waits) : null;
     $('results').innerHTML = shown.map(({ p, prov, f }) => {
       const best = p === cheapest.p, stars = ratingFor(p.provider);
       const price = f.fixed ? money(f.low) : (f.live && f.low === f.high) ? money(f.low, 2) : range(f);
-      const { paid, href, copy } = linkFor(p);
+      const { paid, href, copy, attrs } = linkFor(p), wait = state.wait[p.id], cars = carsFor(p, city);
       const kind = f.seen ? 'Price you typed in' : f.live ? 'Live price from ' + prov.name
         : f.fixed ? f.fixed + (city.cc === 'us' ? ', plus tolls and tip' : '')
         : p.surge ? 'App price, changes with demand' : 'Metered taxi';
@@ -630,11 +632,12 @@
       const ask = f.fixed || (f.live && !f.seen) ? '' : `<button type="button" class="report-link" data-report="${esc(p.id)}">${f.seen ? 'Change it' : 'What did it cost?'}</button>`;
       return `<li class="ride${best ? ' best' : ''}">
         ${rideIcon(p)}
-        <span class="name"><b>${esc(p.name)}</b>${best ? '<em>Cheapest</em>' : ''}${p.type === 'fast' ? '<em class="quick">Quicker pickup</em>' : ''}${flag}<small>${seatsOf(p)} seats${stars ? ` · safety ${stars.safety}/5` : ''}</small>${f.seen ? `<span class="fix">${ask}</span>` : ''}</span>
+        <span class="name"><b>${esc(p.name)}</b>${best ? '<em>Cheapest</em>' : ''}${p.type === 'fast' ? '<em class="quick">Quicker pickup</em>' : ''}${wait === soonest && wait !== undefined ? '<em class="quick">Soonest</em>' : ''}${flag}<small>${wait !== undefined ? `driver in ${wait} min · ` : ''}${seatsOf(p)} seats${stars ? ` · safety ${stars.safety}/5` : ''}</small><small class="cars">${esc(cars.models.length ? cars.models.slice(0, 2).join(', ') + ' or similar' : cars.kind)}</small>${f.seen ? `<span class="fix">${ask}</span>` : ''}</span>
         <span class="price">${price}</span>
-        <a class="go" href="${esc(href)}" target="_blank" rel="noopener" data-copy="${copy}" data-product="${esc(p.id)}">${esc(prov.cta || 'Open ' + prov.name)}</a>
+        <a class="go" href="${esc(href)}"${attrs} data-copy="${copy}" data-product="${esc(p.id)}">${esc(prov.cta || 'Open ' + prov.name)}</a>
         <details class="info" data-id="${esc(p.id)}"${openInfo.has(p.id) ? ' open' : ''}><summary>Details<span class="sr"> about ${esc(p.name)}</span></summary>
-          <p class="sub">${esc(sub)}</p>${stars ? `<p class="sub"><b>Safety ${stars.safety}/5, comfort ${stars.comfort}/5</b> (${esc(stars.from)})</p>` : ''}
+          <p class="sub">${esc(sub)}</p>
+          <p class="sub"><b>${esc(cars.kind)}, ${seatsOf(p)} seats.</b> ${cars.models.length ? `Cars like: ${esc(cars.models.join(', '))}. From <a href="${esc(cars.from[1])}" target="_blank" rel="noopener">${esc(cars.from[0])}</a>.` : 'We found no list of models for this one.'}${p.provider === 'taxi' ? '' : ' The app shows the exact car and number plate once a driver accepts.'}</p>${stars ? `<p class="sub"><b>Safety ${stars.safety}/5, comfort ${stars.comfort}/5</b> (${esc(stars.from)})</p>` : ''}
           <div class="info-links">${f.seen ? '' : ask}<button type="button" class="trust-link report-link" data-trust="${esc(p.provider)}">Safety and reviews</button></div>
         </details>
       </li>`;
@@ -649,7 +652,7 @@
   try { const v = localStorage.getItem(TYPE_KEY); if (Object.hasOwn(RIDE_TYPES, v)) rideType = v; } catch { }
   // ---- Search in one company's app or all of them, and sorting ----
   let company = 'all', sortBy = 'price', expanded = false;
-  const SORTS = { price: 'Sort by price', comfort: 'Comfort', size: 'Size' };
+  const SORTS = { price: 'Sort by price', wait: 'Fastest pickup', comfort: 'Comfort', size: 'Size' };
   function fillCompanies() {
     const here = [...new Set(city.products.map(p => p.provider))];
     if (!here.includes(company)) company = 'all';
@@ -662,8 +665,47 @@
   // Where "Open" goes: the company's own link with the trip filled in, or its partner link once it pays.
   function linkFor(p) {
     const deal = CONFIG.partnerLinks?.[p.provider], paid = /^https:\/\//.test(deal || ''), prov = PROVIDERS[p.provider];
-    return { paid, href: paid ? deal : prov.link(state.pickup, state.dropoff), copy: prov.prefills && !paid ? '' : '1' };
+    const to = paid ? { href: deal, tab: true } : openLink(p.provider, prov.link(state.pickup, state.dropoff), state.pickup, state.dropoff);
+    return { paid, ...to, copy: prov.prefills && !paid ? '' : '1',
+      attrs: (to.tab || /^https:/.test(to.href) ? ' target="_blank" rel="noopener"' : '') + (to.ask ? ` data-app="${esc(p.provider)}" data-store="${esc(to.store)}"` : '') };
   }
+  // ---- Opening an app on an iPhone: ask once if it is there, else the App Store (see js/apps.js) ----
+  const HAVE = 'farecheck.apps.v1';
+  const have = () => { try { return JSON.parse(localStorage.getItem(HAVE)) || {}; } catch { return {}; } };
+  const setHave = (id, yes) => { try { localStorage.setItem(HAVE, JSON.stringify({ ...have(), [id]: yes })); } catch { } };
+  let opening = null, openTimer; // { id, href, store }
+  function appSheet(tried) {
+    const name = PROVIDERS[opening.id].name;
+    $('getapp').hidden = false;
+    $('getapp-title').textContent = tried ? `Didn\u2019t ${name} open?` : `Do you have ${name} on this phone?`;
+    $('getapp-text').textContent = tried ? `You may not have the app yet. You can get it free from ${STORE_NAME}.` : 'We only ask once, so next time it opens straight away.';
+    const open = $('getapp-open'), get = $('getapp-store');
+    open.textContent = tried ? 'Try again' : `Yes, open ${name}`; open.href = opening.href;
+    get.textContent = `${tried ? 'Get' : 'No, get'} ${name} on ${STORE_NAME}`; get.href = opening.store;
+    for (const [a, main] of [[open, !tried], [get, tried]]) a.classList.toggle('second', !main);
+    (tried ? get : open).focus();
+  }
+  const closeApp = () => { $('getapp').hidden = true; clearTimeout(openTimer); };
+  function watchOpen() { // still looking at this page a moment later: nothing opened
+    clearTimeout(openTimer);
+    openTimer = setTimeout(() => { if (document.visibilityState === 'visible') appSheet(true); }, 2500);
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-app]'); if (!a) return;
+    opening = { id: a.dataset.app, href: a.getAttribute('href'), store: a.dataset.store };
+    if (have()[opening.id]) return watchOpen();
+    e.preventDefault();
+    appSheet(false);
+  });
+  $('getapp-open').addEventListener('click', () => { setHave(opening.id, true); $('getapp').hidden = true; watchOpen(); });
+  $('getapp-store').addEventListener('click', () => { setHave(opening.id, false); takePending(); closeApp(); });
+  const cancelApp = () => { takePending(); closeApp(); };
+  $('getapp-close').addEventListener('click', cancelApp);
+  $('getapp').addEventListener('click', e => { if (e.target === $('getapp')) cancelApp(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('getapp').hidden) cancelApp(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') closeApp(); });
+  window.addEventListener('pagehide', closeApp);
+
   function copyDestination() {
     navigator.clipboard?.writeText(state.dropoff.label)
       .then(() => toast('Destination copied. Paste it in the app.'))
@@ -682,7 +724,8 @@
     if (++real.i < real.ids.length) return openReport(snapshot(real.ids[real.i]));
     const got = real.ids.filter(id => state.seen[id]).length || Object.keys(state.seen).length;
     real = null; closeReport();
-    sortBy = 'price'; renderResults();
+    if (!Object.keys(state.wait).length) sortBy = 'price';
+    renderResults();
     if (got) toast('Done. The real prices you saw are marked.');
   }
   let realRows = null;
@@ -698,8 +741,9 @@
     $('types').innerHTML = `<div class="types" role="group" aria-label="Kind of car">${Object.entries(RIDE_TYPES).map(([id, t]) =>
       `<button type="button" data-type="${id}" aria-pressed="${id === rideType}">${esc(t.name)}</button>`).join('')}</div>
       ${RIDE_TYPES[rideType].note + tip ? `<p class="muted type-note">${esc(RIDE_TYPES[rideType].note + tip)}</p>` : ''}
-      <div class="sorts" role="group" aria-label="Sort">${Object.entries(SORTS).map(([id, label]) => `<button type="button" data-sort="${id}" aria-label="Sort by ${id}" aria-pressed="${id === sortBy}">${label}</button>`).join('')}</div>
-      ${canAsk ? `<div class="real"><span><b>These are estimates.</b> Open ${company === 'all' ? 'each app' : esc(PROVIDERS[company].name)}, type the price you see, and we sort them.</span><button type="button" id="real">Get the real prices</button></div>` : ''}`;
+      <div class="sorts" role="group" aria-label="Sort">${Object.entries(SORTS).map(([id, label]) => `<button type="button" data-sort="${id}" aria-label="Sort by ${id === 'wait' ? 'fastest pickup' : id}" aria-pressed="${id === sortBy}">${label}</button>`).join('')}</div>
+      ${sortBy === 'wait' && !Object.keys(state.wait).length ? `<p class="muted type-note">Only each app knows how far away its drivers are. ${canAsk ? 'Tap \u201cGet the real prices\u201d, type in the minutes each app shows, and the soonest goes first.' : 'Open the app to see the minutes.'}</p>` : ''}
+      ${canAsk ? `<div class="real"><span><b>These are estimates.</b> Open ${company === 'all' ? 'each app' : esc(PROVIDERS[company].name)}, type the price and minutes you see, and we sort them.</span><button type="button" id="real">Get the real prices</button></div>` : ''}`;
   }
   $('types').addEventListener('click', e => {
     if (e.target.id === 'real') return Date.now() - unlockedAt > 700 ? startReal() : undefined; // the second tap of a double tap on "unlock" lands here
@@ -823,7 +867,7 @@
     try { const s = JSON.parse(localStorage.getItem(PENDING)); localStorage.removeItem(PENDING); return s; } catch { return null; }
   }
   function checkPending() {
-    if (document.visibilityState === 'hidden' || !$('report').hidden) return;
+    if (document.visibilityState === 'hidden' || !$('report').hidden || !$('getapp').hidden) return;
     let s; try { s = JSON.parse(localStorage.getItem(PENDING)); } catch { }
     if (!s) return;
     const age = Date.now() - s.at;
@@ -850,13 +894,15 @@
     $('report-skip').textContent = step ? 'Skip' : 'Didn\u2019t check';
     $('report-send').textContent = step ? (real.i + 1 < real.ids.length ? 'Next' : 'Finish') : 'Send';
     if (step) {
-      const { href, copy } = linkFor(prod);
+      const { href, copy, tab, ask, store } = linkFor(prod), open = $('report-open');
       $('report-title').textContent = `${real.i + 1} of ${real.ids.length}: ${prov.name}`;
-      $('report-trip').textContent = `Open ${prov.name} and look at the price for this trip. ${copy ? 'Your destination is copied, so you can paste it. ' : 'Your trip is already filled in. '}Then come back and type it here.`;
+      $('report-trip').textContent = `Open ${prov.name} and look at the price and how many minutes away the driver is. ${copy ? 'Your destination is copied, so you can paste it. ' : 'Your trip is already filled in. '}Then come back and type them here.`;
+      if (ask) { open.dataset.app = prod.provider; open.dataset.store = store; } else delete open.dataset.app;
+      if (tab || /^https:/.test(href)) open.target = '_blank'; else open.removeAttribute('target');
       $('report-open').textContent = `Open ${prov.name}`; $('report-open').href = href; $('report-open').dataset.copy = copy; $('report-open').dataset.product = prod.id;
     }
     $('report-cur').textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: city.currency, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find(x => x.type === 'currency').value;
-    $('report-price').value = '';
+    $('report-price').value = ''; $('report-wait').value = state.wait[s.product] ?? '';
     $('report-error').hidden = true;
     $('report').hidden = false;
     setTimeout(() => $(step ? 'report-open' : 'report-price').focus(), 50); // no keyboard over the Open button
@@ -884,9 +930,15 @@
       $('report-error').hidden = false;
       return;
     }
+    const typed = $('report-wait').value.trim(), minutes = parseInt(typed, 10);
+    if (typed && !(minutes >= 0 && minutes <= 120)) {
+      $('report-error').textContent = 'Enter the minutes as a number, for example 5, or leave them empty.';
+      $('report-error').hidden = false;
+      return;
+    }
     const report = { city: reporting.city, product: prod.id, price, base, ratio, km: reporting.km, min: reporting.min,
       demand: reporting.demand, hour: when.getHours(), weekday: when.getDay() };
-    if (state.trip && reporting.trip === tripKey()) state.seen[prod.id] = price;
+    if (state.trip && reporting.trip === tripKey()) { state.seen[prod.id] = price; if (typed) state.wait[prod.id] = minutes; else delete state.wait[prod.id]; }
     const inSteps = !!real;
     if (inSteps) nextReal(); else closeReport();
     mine.add(report);
