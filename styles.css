@@ -1,19 +1,21 @@
 /* Farecheck. White page, black type, taxi yellow only for the search button, the cheapest ride and the pins. */
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffffff,#17181a);
+  --bg:#ffffff;
   --page:var(--bg);
-  --ink:light-dark(#15171a,#f2f1ed);
-  --soft:light-dark(#62666c,#a5a8ad);
-  --rule:light-dark(#e6e6e3,#303236);
-  --field:light-dark(#f5f5f2,#222427);
+  --ink:#15171a;
+  --soft:#62666c;
+  --rule:#e6e6e3;
+  --field:#f5f5f2;
   --yellow:#ffcc00;
   --on-yellow:#15171a;
-  --tint:light-dark(#ffcc00,#a88700); /* the yellow inside the small drawings */
+  --tint:#ffcc00; /* the yellow inside the small drawings */
   --num:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;
+  --mix1:#b42318;
 }
 :root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17181a;--ink:#f2f1ed;--soft:#a5a8ad;--rule:#303236;--field:#222427;--tint:#a88700;--mix1:#ff9d92}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#17181a;--ink:#f2f1ed;--soft:#a5a8ad;--rule:#303236;--field:#222427;--tint:#a88700;--mix1:#ff9d92}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -26,7 +28,7 @@ a{color:inherit}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .muted{color:var(--soft);margin:0}
 .small{font-size:13px}
-.error{color:light-dark(#b42318,#ff9d92);font-size:14px;margin:0}
+.error{color:var(--mix1);font-size:14px;margin:0}
 
 /* ---- page ---- */
 .app{display:grid;grid-template-columns:440px minmax(0,1fr);height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
@@ -172,7 +174,7 @@ h1 small{display:block;margin-top:3px;font-size:13px;font-weight:500;letter-spac
 .sorts{display:grid;grid-template-columns:repeat(3,auto);gap:4px;margin-top:16px}
 .sorts button{min-height:44px;padding:0 6px;border:0;border-radius:12px;background:none;color:var(--soft);font-size:15px;font-weight:600;white-space:nowrap}
 .sorts button[data-sort=price]{grid-column:1/-1;min-height:54px;color:var(--ink);background:var(--field);font:700 23px/1 var(--num)}
-.sorts button[aria-pressed=true]{background:light-dark(#15171a,#f2f1ed);color:var(--bg)}
+.sorts button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .real{display:grid;gap:10px;margin-top:16px;font-size:14px;color:var(--soft)}
 .real button{border:0;color:var(--on-yellow);background:var(--yellow)}
 .real b{color:var(--ink);font-weight:600}
@@ -254,7 +256,7 @@ summary::-webkit-details-marker{display:none}
 .ask span{font-weight:600;line-height:1.25}
 .ask input{text-align:left;font-weight:600;font-variant-numeric:tabular-nums}
 .ask input::placeholder{color:var(--soft);font-weight:400;opacity:.7}
-input[aria-invalid=true]{border-color:light-dark(#b42318,#ff9d92)!important}
+input[aria-invalid=true]{border-color:var(--mix1)!important}
 .money{display:flex;align-items:center;gap:10px}
 .money span{font-weight:600;font-size:18px}
 .actions{display:flex;gap:10px;margin-top:10px}
