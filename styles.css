@@ -333,3 +333,8 @@ body:has(.sheet:not([hidden])) #toast{top:calc(16px + env(safe-area-inset-top));
 .price .each{display:block;margin-top:3px;color:var(--ink)}
 .taxi{pointer-events:none}
 .taxi svg{display:block;transform-origin:50% 50%;filter:drop-shadow(0 0 1.500px #fff) drop-shadow(0 0 1.500px #fff) drop-shadow(0 2px 3px #0007)}
+
+/* long city names on small phones */
+#rides-head h2{min-width:0;overflow-wrap:anywhere}
+#company-slot{flex:none}
+@media (max-width:374px){#rides-head{gap:10px} #rides-head .mark{display:none} #company-slot select{max-width:124px}}

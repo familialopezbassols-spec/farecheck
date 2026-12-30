@@ -621,7 +621,7 @@
   }
 
   // The clock where the trip is, not the phone's. Whole countries with several time zones get no clock.
-  const arriveAt = x => city.tz && !(city.country && /^(us|mx|es|pt)$/.test(city.cc)) ? new Date(Date.now() + x.r.min * 60e3).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: city.tz }) : '';
+  const arriveAt = x => city.tz && !(city.country && /^(us|mx|es|pt)$/.test(city.cc)) ? new Date(Date.now() + x.r.min * 60e3).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: city.tz }) : '';
 
   const m150 = () => state.trip.km > 150;
   function renderModes(best, lock) {
@@ -1100,7 +1100,8 @@
   loadCalibration();
   checkPending();
   startCredits();
-  openShared();
+  if (!openShared()) quickPicks();
+  document.documentElement.dataset.ready = '';
   // Find the rider straight away if they have used "My location" before, or already allow it here
   (async () => {
     let ok = false;
